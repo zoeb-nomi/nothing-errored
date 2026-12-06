@@ -67,11 +67,13 @@ def test_no_account_identifiers_in_recorded_runs():
 
 
 def test_public_prose_has_no_build_process_words():
-    """Markdown and plain-text logs are written for a stranger."""
-    words = ("orchestrator", "subagent", "10_AIPM", "HQ/")
+    """Prose, comments and logs are written for a stranger: no words from the build's own process."""
+    words = ("orchestrator", "subagent", "10_AIPM", "HQ/", "fresh agent", "core builder", "page builder",
+             "the brief", "gate fix", "private tonight")
     for p in files():
-        if p.suffix not in {".md", ".txt"} or rel(p) in PATTERN_HOLDERS or p.name == "THIRD_PARTY_NOTICES.md":
-            continue
+        if p.suffix not in {".md", ".txt", ".ts", ".mjs", ".py", ".css", ".html"} or rel(p) in PATTERN_HOLDERS \
+                or p.name == "THIRD_PARTY_NOTICES.md" or rel(p).startswith(("runs/2026-12-06/models/", "runs/2026-12-06/audit/", "runs/2026-12-06/playtests/")):
+            continue  # recorded model output is data, not prose
         text = p.read_text(encoding="utf-8", errors="replace")
         for w in words:
             assert w not in text, f"{rel(p)} contains {w}"

@@ -45,7 +45,7 @@ The assumed reading time is 2 s on the first screen, 3 s on story and question, 
 
 ## What the numbers do and do not say
 
-- On this machine the argument (the agent said 50, the log holds 43) is on screen in well under a second after the page is requested, and the whole short demo fits in about 8 seconds at the stated reading pace, so a 30 second budget has a large margin here.
+- On this machine the argument (the agent said 50, the log holds 43) is on screen in well under a second after the page is requested, and the whole short demo fits in about 8 seconds at the stated reading pace. The aim set for this project was that the first argument is on screen within 30 seconds of opening the page; on this machine that leaves a large margin.
 - A real host adds download time for the WebAssembly file (about 340 kB compressed) and the script (about 140 kB compressed). Not measured here.
 - On a phone the Run button is below the first screen, so a person scrolls once before pressing it. The script's click scrolled automatically; a person's scroll would add roughly a second, which is not in these numbers.
 - The readable moment is judged by layout and text, not by web font completion.

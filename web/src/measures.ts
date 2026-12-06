@@ -157,7 +157,7 @@ export function cardMeasures(g: Ghosts | null): CardMeasures {
           a.all_four_found_total,
           a.n_total,
           Object.keys(a.families).length,
-          f ? fmtSeconds(f.seconds) : null,
+          f ? { label: f.label, seconds: fmtSeconds(f.seconds), models: auditRows(g).length } : null,
         )
       : null,
     harness: copy.card.harness(runsPerCell(g)),

@@ -1,6 +1,6 @@
 /** The one place for values that change between private and public. */
 
-/** Replace `{{REPO_URL}}` with the public repository address when it exists. The repository is private tonight. */
+/** Replace `{{REPO_URL}}` with the public repository address when it exists. Set at release; the normal build works without it. */
 export const REPO_URL = '{{REPO_URL}}';
 
 export const repoIsPublic = (): boolean => !REPO_URL.includes('{{');

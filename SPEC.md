@@ -14,7 +14,7 @@ game/cases.json         cases: story, question, counts_as, answer format, hints,
 game/solutions/         reference SQL per case and the plain answers; used by tests; never copied into web/
 game/ghosts.json        recorded model runs, summarised for the page (written by harness/summarise.py)
 harness/                q.py, submit.py, run_models.py, summarise.py: the model-run harness (PREREGISTRATION.md)
-runs/<date>/            run logs: test output, playtests, measured model runs (every transcript), and the cold-start test (added when that check is run)
+runs/<date>/            run logs: test output, playtests, measured model runs (every transcript), the cold-start test and the demo timing
 tests/                  pytest: data build, cases, checker, harness
 web/                    the page: Vite + TypeScript, static output in web/dist/
 web/public/game/        player.db, cases.json, console.json, ghosts.json copied in by `tools/build_game.py --sync-web`
@@ -95,7 +95,7 @@ An array of tiles: `{ "label", "value", "unit", "sql", "n" }`. Every value is th
 - Tests: unit tests (normaliser with the shared vectors, checker, state machine) and an end-to-end browser test that plays the cold open and solves case 1 on the built site. The end-to-end test needs no open port: it serves `web/dist` to the browser by request interception, not by a server.
 
 ## Run log (`runs/2026-12-06/`)
-`tests-core.txt`, `tests-web.txt`, `db-build.txt` (sha256 of player.db from two consecutive builds), `claims.md` (every number the README or the page states, with the SQL or file that produces it), `playtests/`, `models/`, `audit/`; `cold-start.md` and `demo-timing.md` are added when those checks are run.
+`tests-core.txt`, `tests-web.txt`, `db-build.txt` (sha256 of player.db from two consecutive builds), `claims.md` (every number the README or the page states, with the SQL or file that produces it), `playtests/`, `models/`, `audit/`; `cold-start.md` (a stranger's run through the README on a fresh clone) and `demo-timing.md` (how long the first screen takes to make its point).
 
 ## Constraints
 The project makes no network call other than package installs, and no model call outside `harness/run_models.py`. Every number the page, the README or a case text states is recomputed from the data and listed with its query in `runs/2026-12-06/claims.md`.

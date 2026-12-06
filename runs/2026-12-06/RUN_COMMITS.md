@@ -11,6 +11,6 @@ Changes between the two, from `git diff --stat cases-frozen audit-preregistered 
 - `summarise.py` uses the refined audit rule (newlines inside a quoted argument are clean, a refused command does not taint a run), flags runs over the query or submission limit, and states how many runs each hypothesis counted as not correct.
 - `run_models.py` gained the audit mode (`--cases audit`) and starts the nested `claude` without secret-looking environment variables (it records how many were dropped).
 
-Changes after the open audit, from `git diff --stat audit-preregistered HEAD -- harness/ web/src/norm.ts` (run on the commit that added this file): `harness/summarise.py` (wall-clock, token and all-four-families columns and fields) and `web/src/norm.ts` (the page's normaliser follows the same ASCII rules as `harness/submit.py`). `q.py`, `submit.py` and `run_models.py` did not change.
+Changes after the open audit, from `git diff --stat audit-preregistered HEAD -- harness/ web/src/norm.ts` (run on the commit that added this file): `harness/summarise.py` (wall-clock, token and all-four-families columns and fields) and `web/src/norm.ts` (the page's normaliser follows the same ASCII rules as `harness/submit.py`). `q.py`, `submit.py` and `run_models.py` did not change. `harness/README.md` also changed (documentation only).
 
 Every submission recorded in the first measurement grades the same under the current `harness/submit.py` as it did at the time (`tests/test_regrade.py`).

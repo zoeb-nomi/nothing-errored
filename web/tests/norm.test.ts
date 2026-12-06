@@ -12,7 +12,7 @@ interface Vector {
   expected: string;
 }
 
-/** The shared vectors from the core builder when they exist; the page's own otherwise. Tolerates key names. */
+/** The shared vectors from harness/submit.py's tests when they exist; the page's own otherwise. Tolerates key names. */
 function loadVectors(): { source: string; vectors: Vector[] } {
   const file = existsSync(shared) ? shared : join(__dirname, 'vectors.local.json');
   const raw = JSON.parse(readFileSync(file, 'utf8')) as unknown;

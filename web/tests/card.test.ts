@@ -31,7 +31,7 @@ describe('result card text', () => {
     const k = total.reduce((a, c) => a + c.first_correct, 0);
     const n = total.reduce((a, c) => a + c.n, 0);
     const audit =
-      'Given no case: 14 of 15 runs submitted at least one id from all four kinds; shortest model median 19.2 seconds.';
+      'Given no case: 14 of 15 runs submitted at least one id from all four kinds. Claude Sonnet 5.5: median 19.2 seconds, the shortest of the three. Not a ranking.';
     const cases = `Given the cases: ${k} of ${n} runs correct on the first submission.`;
     expect(text).toContain(audit);
     expect(text).toContain(cases);

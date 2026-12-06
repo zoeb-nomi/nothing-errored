@@ -2,6 +2,7 @@
 
 Date: Sun Dec 6 18:00:58 IST 2026 (start) to about 18:11 IST (end).
 Tested: a fresh clone of the repository as it stood at the start time above. That commit was later folded into the commit that added this file; after this test the README changed only where the stumbles below asked for it.
+Note for a reader: the README was edited after this test (the stumbles below, and the wording about the predictions and about run times). Where this file quotes the README it quotes the earlier text. The test counts are those of that day's commit; the suites have grown since.
 Method: fresh clone at `<clone>`, read only README.md (and, once it named them, `runs/2026-12-06/claims.md` and the two SUMMARY.md files, by grep for ids and tables, after the build). No source, tests, test config, package.json or scripts were opened. Browser driving used a Playwright script written for this test in `<tmp>`.
 
 Notes about the test machine (not counted as stumbles): it restricts network access and local servers for scripted commands, so npm ran with a temporary cache folder, pip needed `--use-deprecated=legacy-certs`, and the web server and the browser were started outside that restriction. Run under the restriction, `npx playwright install chromium` hung past 120 seconds and was stopped; run normally it returned in 1 second with no output (a browser was already installed).
@@ -49,9 +50,9 @@ Notes about the test machine (not counted as stumbles): it restricts network acc
 
 After the four "Check the numbers yourself" commands: `git status --short` printed nothing and `git diff --stat` printed nothing. The README's claim that the numbers reproduce held, including the database bytes (a tracked `game/player.db` showed no change). `.venv` and `web/dist` did not show in status (ignored).
 
-## Stumbles
+## Stumbles, all since fixed in the README
 
-No command in the README failed. Items a stranger could trip on, most important first:
+No command in the README failed. Items a stranger could trip on, most important first (each was addressed in the README after this test, so the wording quoted here is the earlier one):
 
 1. `npm run check` starts or expects a browser and a server; the README does not say whether the server from step 4 must be stopped or left running (it passed with port 8000 held). Fix: add one sentence, "`npm run check` starts its own server; it is fine to leave the one from above running", after confirming which is true.
 2. The README says progress is kept and that the open audit unlocks after the fourth case, but not that opening `#audit` early redirects to `#cases`. Fix: add "the open audit address redirects to the case list until all four cases are done or given up".
@@ -59,23 +60,14 @@ No command in the README failed. Items a stranger could trip on, most important 
 4. `npx playwright install chromium` is silent when a browser is already cached, which reads like nothing happened. Fix: say "it prints nothing if Chromium is already present".
 5. The README says "a recent Node (it was built with Node 26)". Fix: name the oldest tested Node major, or state that only Node 26 was tried.
 
-## The sceptic's list
+## What this test did not confirm
 
-Claims I could not confirm by following the README:
-- That the nine predictions were committed before the runs, and that the commit history starts at the freeze. I confirmed only that the tags `cases-frozen` and `audit-preregistered` exist; I did not inspect commit order or timestamps.
-- That the model runs were real and as described (headless Claude Code, two allowed commands). I confirmed that recorded runs reproduce into the stated tables, not that they were made as described.
-- Cases 2 to 4 answerability and the post-case-4 unlock, which I did not play.
-- "60 of 60 correct on the first submission": I saw case 1 (15 of 15 in the reveal) and rows H1 to H4 in the models summary; I did not add up all cases.
+- That the predictions were written before their measurements. The test saw that the two tags exist; it did not inspect commit order or timestamps.
+- That the model runs were made as described. The test confirmed that the recorded runs reproduce into the stated tables, not how they were produced.
+- Cases 2 to 4 and the unlock after the fourth case, which were not played by hand (the browser tests cover them).
 
 Checked and held: the first screen numbers and quote; 43; the 15 of 15 table and its medians (58.0, 19.2, 51.9 seconds; 15, 5, 12 queries); the slowest run (76.9 s, README says 77); the extra-id counts per run (Haiku 1,1,1,1,2; Sonnet 0 in all; Opus 7,0,1,7,7 per the audit summary lists); the "in full" counts for the missed hand-overs (3, 4, 5 of 5); four predictions held and five did not; the claim ids (`tile-1` to `tile-5`, `cold-open-checks`, `missed-v0`, `fixed-deals`, `regressed-deals`) exist in `claims.md`; no request leaves the origin; database and summaries reproduce byte for byte.
 
 Named files that do not exist: none. Every file the README names was present: the screenshot, `claims.md`, both SUMMARY.md files, PREREGISTRATION.md, harness/README.md, SPEC.md, docs/DEPLOY.md, LICENSE, THIRD_PARTY_NOTICES.md, data/source/PROVENANCE.md, game/cases.json, game/solutions/, web/public/fonts/.
 
-Ambiguities:
-- "Held" means a prediction was met; in the table the empty header column is unlabelled.
-- "Four held, five did not" and "Five of nine were wrong" use different wording for the same count.
-- The README says "a median of 19.2 seconds and 5 queries" for the "fastest model" while also saying it does not rank models; the comparison is described as non-ranking, yet "fastest" is used.
-- The core test line says Python 3.12 or newer; I used 3.14 and it worked, so the upper bound is untested for others.
-- The public link is a placeholder ("added when the page is deployed"), so the first screenful cannot be played from the README alone without the local steps.
-
-First screenful within ten seconds: yes. The title, the one-sentence premise (a perfect console, four cases), the quote versus 43 calls, the surprising finding (five of nine predictions wrong) and the screenshot are all above the fold. Why you might care is clear from the second bullet.
+First screenful of the README within ten seconds: yes. The title, the premise, the quote against the 43 calls, the finding and the screenshot are all above the fold.

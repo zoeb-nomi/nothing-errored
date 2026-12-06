@@ -1,4 +1,4 @@
-// Writes the fixture game files (SPEC formats) used until the core builder's real files exist.
+// Writes the fixture game files (SPEC formats) used until the real files from the Python side exist.
 // Fixtures are never shipped: they live in web/fixtures and are only read by dev and the tests.
 import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';

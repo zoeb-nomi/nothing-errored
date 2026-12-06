@@ -209,7 +209,7 @@ test('play all four cases, then the result card: text, image, reset', async ({ p
   expect(clip.indexOf('Given no case:')).toBeLessThan(clip.indexOf('Given the cases:'));
   expect(clip.indexOf('I solved')).toBeLessThan(clip.indexOf('Given no case:'));
   expect(clip).toContain(
-    'Given no case: 14 of 15 runs submitted at least one id from all four kinds; shortest model median 19.2 seconds.',
+    'Given no case: 14 of 15 runs submitted at least one id from all four kinds. Claude Sonnet 5.5: median 19.2 seconds, the shortest of the three. Not a ranking.',
   );
   for (const f of ['wide', 'tall'] as const) {
     await page.locator(`[data-format=${f}]`).click();

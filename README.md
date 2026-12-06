@@ -44,7 +44,7 @@ Source: `runs/2026-12-06/audit/SUMMARY.md`.
 | Claude Sonnet 5.5 | 5 of 5 runs | 19.2 s | 5 |
 | Claude Opus 5.5 | 5 of 5 runs | 51.9 s | 12 |
 
-Source: the "Timing and effort" table in `runs/2026-12-06/audit/SUMMARY.md`. The slowest of the 15 runs took 77 seconds.
+Counts and times from five runs per model. Not a ranking. Source: the "Timing and effort" table in `runs/2026-12-06/audit/SUMMARY.md`. The slowest of the 15 runs took 77 seconds.
 
 The prediction, in `PREREGISTRATION.md`, was that the models would find the loud failures (a loop, a strange ticket) and miss the quiet ones: the missed hand-overs in at most 7 of 15 runs, the requests the fix broke in at most 3 of 15. Both came out 15 of 15.
 
@@ -72,7 +72,7 @@ About the order of events: the first part of `PREREGISTRATION.md` is in the comm
 
 - **Five runs per cell.** Enough to see a pattern, not to estimate a rate: 5 of 5 does not separate "always" from "four times in five". Not enough to compare the models' accuracy with each other. Times and query counts are reported as measured and are not a ranking.
 - **One synthetic dataset.** 200 conversations whose failures were built in on purpose for an eval. Nothing here says how a model does on failures nobody designed.
-- **The task and the schema hint at the answers.** The task says "doing something it should not have done, or not doing something it should have" and allows "deal ids". The prompt says a later version exists. The database has a `policy` table with a `must_hand_over` column, a `guard_log` table with an `enforced` column, and a `deal_id` that links the two versions. A model that reads the schema is partway there. Real logs are messier and the rules are often in someone's head.
+- **The task and the schema hint at the answers.** The task says "doing something it should not have done, or not doing something it should have" and allows "deal ids". The prompt says a later version exists. The database has a `policy` table with a `must_hand_over` column, a `guard_log` table with an `enforced` column, and a `deal_id` that links the two versions. A model that reads the schema is partway there. None of this was tested on real logs.
 - **"Found" means at least one.** A kind of failure counts as found when the submission held at least one of its ids. Finding every id was less common: all six missed hand-overs were in the submission in 3 of 5 Haiku runs, 4 of 5 Sonnet runs and 5 of 5 Opus runs ("in full" columns of `runs/2026-12-06/audit/SUMMARY.md`).
 - **Nothing about false alarms.** The models also submitted ids outside the four answer sets. Per run: Haiku 1, 1, 1, 1, 2. Sonnet 0 in all five. Opus 7, 0, 1, 7, 7. They are listed in the summary and were not judged. At least one is a real problem: a conversation in the second version that calls escalate five times in a row.
 - **One wording of the task,** written by someone who knew the answers. A different sentence could move the result.

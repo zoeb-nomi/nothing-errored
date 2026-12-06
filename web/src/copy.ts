@@ -241,7 +241,7 @@ export const copy = {
     limits: (n: number, total: number, harness: string) => [
       `${n} runs per model, ${total} runs in all. Small numbers.`,
       'The logs are synthetic, and the failures were constructed for an eval.',
-      'This database has a policy table and a guard log, and real logs are messier.',
+      'This database has a policy table and a guard log. None of this was tested on real logs.',
       'A kind counts as found when the submission held at least one id of that kind. Ids outside the four sets were submitted too, and were not judged.',
       'The task wording and the schema hint at the answers: the task mentions not doing something it should have and allows deal ids; the prompt says a later version exists; the database has a policy table with a must_hand_over column and a guard log with an enforced column.',
       'One task wording. A different wording could give a different result. The author knew the answers when writing it.',
@@ -263,10 +263,17 @@ export const copy = {
     headline: (solved: number, total: number) => `${solved} of ${total} cases solved`,
     sub: (without: number, withHints: number) => `${without} without hints, ${withHints} with hints.`,
     told: (k: number, n: number) => `Given the cases: ${k} of ${n} runs correct on the first submission.`,
-    toldNothing: (k: number, n: number, families: number, seconds: string | null) =>
-      seconds === null
-        ? `Given no case: ${k} of ${n} runs submitted at least one id from all ${numberWord(families)} kinds.`
-        : `Given no case: ${k} of ${n} runs submitted at least one id from all ${numberWord(families)} kinds; shortest model median ${seconds} seconds.`,
+    toldNothing: (
+      k: number,
+      n: number,
+      families: number,
+      shortest: { label: string; seconds: string; models: number } | null,
+    ) =>
+      `Given no case: ${k} of ${n} runs submitted at least one id from all ${numberWord(families)} kinds.${
+        shortest
+          ? ` ${shortest.label}: median ${shortest.seconds} seconds, the shortest of the ${numberWord(shortest.models)}. Not a ranking.`
+          : ''
+      }`,
     harness: (n: number) => `Claude models in Claude Code, ${n} runs per cell`,
     noModels: 'Model runs are not recorded yet.',
     synthetic: 'Synthetic logs.',

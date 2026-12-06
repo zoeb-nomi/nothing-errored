@@ -16,7 +16,7 @@ Both live in one file, `web/src/config.ts`:
 - `SITE_URL`: the public address of the site. It feeds the Open Graph and Twitter card tags (absolute image address) and the address printed on the result card.
 
 ## Where to host
-Use a host that can set response headers: Cloudflare Pages or Netlify. Both read `web/public/_headers`, which the build copies into `dist/`. That file carries the Content-Security-Policy (including `frame-ancestors`, which a meta tag cannot carry), `X-Frame-Options`, `nosniff`, `Referrer-Policy`, a closed `Permissions-Policy`, cross-origin isolation headers and the `application/wasm` type.
+Use a host that can set response headers: Cloudflare Pages or Netlify. Both read `web/public/_headers`, which the build copies into `dist/`. That file carries the Content-Security-Policy (including `frame-ancestors`, which a meta tag cannot carry), `X-Frame-Options`, `nosniff`, `Referrer-Policy`, a closed `Permissions-Policy`, cross-origin policy headers and the `application/wasm` type.
 
 GitHub Pages cannot set response headers. The page still works there, and the meta tag in `index.html` still applies the same policy except `frame-ancestors`, but nothing then stops another site from framing the page, and the worker is not covered by a header policy. Prefer a host that reads `_headers`.
 
