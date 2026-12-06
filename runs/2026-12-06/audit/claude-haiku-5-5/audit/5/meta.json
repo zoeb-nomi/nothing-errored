@@ -1,0 +1,30 @@
+{
+ "model_requested": "claude-haiku-5-5",
+ "model_id": "claude-haiku-5-5",
+ "model_id_matches_request": true,
+ "case": "audit",
+ "run": 5,
+ "exit_state": "ok",
+ "broken": false,
+ "returncode": 0,
+ "wall_seconds": 70.0,
+ "usage": {
+  "input_tokens": 26,
+  "cache_creation_input_tokens": 37299,
+  "cache_read_input_tokens": 287173,
+  "output_tokens": 14360,
+  "output_tokens_details": {
+   "thinking_tokens": 8102
+  }
+ },
+ "num_turns": 21,
+ "tools_offered": [
+  "Bash"
+ ],
+ "mcp_servers": [],
+ "permission_mode": "dontAsk",
+ "env_vars_dropped": 2,
+ "command": "[claude-haiku-5-5 audit #5] cd <run-dir> && claude -p --model claude-haiku-5-5 --output-format stream-json --verbose --no-session-persistence --safe-mode --setting-sources project --disable-slash-commands --strict-mcp-config --tools Bash --allowedTools 'Bash(python3 q.py *)' 'Bash(python3 submit.py *)' --permission-mode dontAsk --permission-prompts none --max-budget-usd 3 < CASE.md",
+ "queries": 19,
+ "submissions": 1
+}

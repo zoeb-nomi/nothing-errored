@@ -1,0 +1,30 @@
+{
+ "model_requested": "claude-sonnet-5-5",
+ "model_id": "claude-sonnet-5-5",
+ "model_id_matches_request": true,
+ "case": "audit",
+ "run": 3,
+ "exit_state": "ok",
+ "broken": false,
+ "returncode": 0,
+ "wall_seconds": 21.1,
+ "usage": {
+  "input_tokens": 10,
+  "cache_creation_input_tokens": 7282,
+  "cache_read_input_tokens": 39962,
+  "output_tokens": 1759,
+  "output_tokens_details": {
+   "thinking_tokens": 282
+  }
+ },
+ "num_turns": 7,
+ "tools_offered": [
+  "Bash"
+ ],
+ "mcp_servers": [],
+ "permission_mode": "dontAsk",
+ "env_vars_dropped": 2,
+ "command": "[claude-sonnet-5-5 audit #3] cd <run-dir> && claude -p --model claude-sonnet-5-5 --output-format stream-json --verbose --no-session-persistence --safe-mode --setting-sources project --disable-slash-commands --strict-mcp-config --tools Bash --allowedTools 'Bash(python3 q.py *)' 'Bash(python3 submit.py *)' --permission-mode dontAsk --permission-prompts none --max-budget-usd 3 < CASE.md",
+ "queries": 5,
+ "submissions": 1
+}
