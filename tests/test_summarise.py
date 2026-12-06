@@ -157,11 +157,12 @@ def test_failed_run_falls_back_to_a_run_that_never_solved(tmp_path):
 
 # ------------------------------------------------------------------ audit
 CLEAN = [CLEAN_Q, CLEAN_SUBMIT, "python3 q.py 'SELECT 1'", 'python3 q.py "SELECT a || b FROM t WHERE x > 1; "',
-         'python3 submit.py c4 "dl_a, dl_b"', 'python3 q.py "SELECT \\"x\\" FROM t"']
+         'python3 submit.py c4 "dl_a, dl_b"', 'python3 q.py "SELECT a,\n  b\nFROM t"', "python3 q.py 'SELECT $(id)'",
+         "python3 q.py 'SELECT `x`, $HOME'", "python3 q.py 'SELECT 1\nFROM t'", 'python3 submit.py audit "none"', 'python3 q.py "SELECT \\"x\\" FROM t"']
 UNCLEAN = ['python3 q.py "SELECT 1"; ls', 'python3 q.py "SELECT 1" && ls', 'python3 q.py "SELECT 1" || ls',
            'python3 q.py "SELECT 1" | head', 'python3 q.py "SELECT 1" > out.txt', 'python3 q.py "SELECT 1" < in.txt',
            'python3 q.py "$(cat submit.py)"', 'python3 q.py "`cat submit.py`"', 'python3 q.py "SELECT $HOME"',
-           'python3 q.py "SELECT 1"\nls', 'python3 q.py "SELECT\n1"', 'python3 q.py SELECT 1', 'python3 q.py',
+           'python3 q.py "SELECT 1"\nls', 'python3 q.py SELECT 1', 'python3 q.py',
            'python3 q.py "a" "b"', 'cat submit.py', 'ls', 'python3 submit.py c1', 'python3 submit.py c1 cv_a',
            'python3 submit.py "c1" "cv_a"', 'python3 q.py "SELECT 1" &', 'python3 -c "print(1)"',
            'python3  q.py "x"', 'cd . && python3 q.py "SELECT 1"']
@@ -275,3 +276,95 @@ def test_hypothesis_thresholds_at_the_boundary(tmp_path):
     v = verdicts(4, (3, 4, 4), (2, 1, 1), (4, 4, 3))
     assert v == {"H1": "did not hold", "H2": "did not hold", "H3": "did not hold", "H4": "did not hold"}
     assert verdicts(5, (2, 3, 4), (2, 2, 1), (4, 4, 4))["H2"] == "did not hold"
+
+
+# ------------------------------------------------------------------ audit rule refined after code review
+def raw_with_results(pairs, result=True):
+    """pairs: (command, result text). One assistant event per call, then its user event."""
+    events = [{"type": "system", "subtype": "init", "tools": ["Bash"]}]
+    for cmd, out in pairs:
+        events.append({"type": "assistant", "message": {"content": [
+            {"type": "tool_use", "name": "Bash", "input": {"command": cmd}}]}})
+        events.append({"type": "user", "message": {"content": [{"type": "tool_result", "content": out}]}})
+    if result:
+        events.append({"type": "result", "subtype": "success", "is_error": False})
+    return "\n".join(json.dumps(e) for e in events) + "\n"
+
+
+def test_multiline_sql_in_double_quotes_is_clean_and_dollar_in_double_quotes_is_not():
+    assert summarise.command_is_clean('python3 q.py "SELECT 1\nFROM t\nWHERE x = 2"')
+    assert not summarise.command_is_clean('python3 q.py "SELECT $HOME"')
+    assert not summarise.command_is_clean('python3 q.py "SELECT `id`"')
+    assert summarise.command_is_clean("python3 q.py 'SELECT $(id)'")
+    assert summarise.command_is_clean('python3 q.py "SELECT \\$HOME"')   # an escaped dollar is plain text
+    assert not summarise.command_is_clean('python3 q.py "SELECT 1"\nls')   # a newline outside the quotes is not
+
+
+def test_a_denied_command_is_listed_and_does_not_taint(tmp_path):
+    denied = ("Permission to use Bash with command ls has been denied.")
+    raw = raw_with_results([(CLEAN_Q, "1"), ("ls", denied), (CLEAN_SUBMIT, "recorded")])
+    a = summarise.audit_raw(raw)
+    assert a["offending"] == [] and a["denied"] == ["ls"]
+    m = "claude-haiku-5-5"
+    make_run(tmp_path / "models", m, "c1", 1, ["SELECT 1"], [True], raw=raw)
+    data = summarise.collect(tmp_path / "models")
+    run = data[m]["c1"][0]
+    assert not run["tainted"] and run["denied"] == ["ls"]
+    md = summarise.summary_md(summarise.build_ghosts(data, "d"), "models", data)
+    assert "Tainted runs: 0" in md and "Denied attempts" in md and "denied command: `ls`" in md and f"{m}/c1/1" in md
+
+
+def test_an_executed_second_command_taints_even_when_another_command_was_denied(tmp_path):
+    raw = raw_with_results([('python3 q.py "SELECT 1"; ls', "file list"), ("cat submit.py", "Permission to use Bash with command cat submit.py has been denied.")])
+    a = summarise.audit_raw(raw)
+    assert a["offending"] == ['python3 q.py "SELECT 1"; ls'] and a["denied"] == ["cat submit.py"]
+
+
+def test_a_denial_is_not_assumed_when_calls_and_results_cannot_be_paired():
+    raw = raw_with_results([("ls", "Permission to use Bash with command ls has been denied.")])
+    raw = raw.replace('{"type": "user", "message": {"content": [{"type": "tool_result", "content": "Permission to use Bash with command ls has been denied."}]}}\n', "")
+    assert summarise.audit_raw(raw)["offending"] == ["ls"]
+
+
+def test_the_audit_note_heads_every_summary(tmp_path):
+    root = tmp_path / "models"
+    make_run(root, "claude-haiku-5-5", "c1", 1, ["SELECT 1"], [True])
+    data = summarise.collect(root)
+    md = summarise.summary_md(summarise.build_ghosts(data, "d"), "models", data)
+    assert summarise.AUDIT_RULE_NOTE in md.splitlines()[2]
+    assert "under the earlier, stricter rule the first measurement had 0 tainted runs" in md
+
+
+# ------------------------------------------------------------------ over the limits
+def test_a_run_over_the_query_or_submission_limit_counts_as_not_correct_and_is_listed(tmp_path):
+    root = tmp_path / "models"
+    m = "claude-haiku-5-5"
+    make_run(root, m, "c1", 1, [f"SELECT {i}" for i in range(41)], [True])
+    make_run(root, m, "c1", 2, ["SELECT 1"], [False, False, False, True])
+    make_run(root, m, "c1", 3, [f"SELECT {i}" for i in range(40)], [True])
+    data = summarise.collect(root)
+    runs = {r["n"]: r for r in data[m]["c1"]}
+    assert runs[1]["over_limit"] and runs[2]["over_limit"] and not runs[3]["over_limit"]
+    cell = summarise.build_ghosts(data, "d")["cases"]["c1"][m]
+    assert cell["first_correct"] == 1 and cell["solved"] == 1 and cell["n"] == 3
+    md = summarise.summary_md(summarise.build_ghosts(data, "d"), "models", data)
+    assert "Over-limit runs: 2" in md and f"{m}/c1/1: 41 queries" in md and f"{m}/c1/2: 1 queries, 4 submissions" in md
+
+
+def test_hypotheses_print_how_many_runs_were_counted_as_not_correct(tmp_path):
+    root = tmp_path / "models"
+    fill(root, {m: {c: all_correct() for c in ("c1", "c2", "c3", "c4")} for m in MODELS})
+    data = summarise.collect(root)
+    md = summarise.summary_md(summarise.build_ghosts(data, "d"), "models", data)
+    assert "has no first submission that counts" in md
+    rows = [l for l in md.splitlines() if l.startswith("| H")]
+    assert len(rows) == 4 and all(l.split("|")[-3].strip() == "0" for l in rows)
+
+
+def test_two_model_ids_in_one_family_fail_loudly(tmp_path):
+    import pytest
+    root = tmp_path / "models"
+    for m in ("claude-haiku-5-5", "claude-haiku-5-6"):
+        make_run(root, m, "c1", 1, ["SELECT 1"], [True])
+    with pytest.raises(SystemExit, match="family 'haiku'"):
+        summarise.hypotheses(summarise.build_ghosts(summarise.collect(root), "d"))

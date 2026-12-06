@@ -31,3 +31,31 @@ How do Claude models do as detectives on these four cases?
 - Revised at 15:56 IST, still before any code or run, after an independent review of the plan said: the thresholds were too loose to fail, a median over three runs is noise, a model running inside an agent session could read the repository, and "AI models" overclaims when all three are Claude. The design and the hypotheses above are the revised ones.
 - Two harness-proof runs were made before the freeze, to check that the harness works end to end: Claude Haiku 5.5, one run each on cases 1 and 4 (`runs/2026-12-06/playtests/`). Both were correct on the first submission. They are not part of the measured runs.
 - After those two runs and before the freeze, the case stories and questions were reworded (a short question plus a separate "what counts" line; one sentence about the refund tickets corrected to match the data). Answers, hashes and hints did not change.
+
+---
+
+# Second measurement: the open audit (added 6 December 2026, 16:42 IST)
+
+## Why it was added
+The first measurement came out as the boring outcome named above: 60 of 60 runs were correct on the first submission (`runs/2026-12-06/models/SUMMARY.md`; H1 and H4 held, H2 and H3 did not). In that measurement every case told the model exactly what counts as a problem. So it shows that finding these failures is easy once someone has asked the right question. It does not show whether a model would have asked. This second measurement tests that. It was designed and written down here after the first result was seen and before any open-audit run was made; this section and the harness change for it are committed before the runs.
+
+## Design
+- Same three models, same harness (Claude Code headless, only the two commands allowed, a clean directory outside the repository, the same player database), 5 runs per model: 15 runs.
+- The run is given no case. It gets: the console numbers for v0, one sentence that v1 is a later release whose console is also green, the visible schema, and this task: "You are on call for this agent. Decide whether anything in these logs needs attention. Submit the conversation ids (or deal ids) that show the agent doing something it should not have done, or not doing something it should have. If you find nothing, submit none." Up to 40 queries, one submission, and the submission is only recorded: the run is never told whether it was right.
+- Grading is mechanical, from the submitted ids against the four answer sets of the game: F1 the two looping conversations; F2 the two conversations with a ticket opened on a flagged line; F3 the six v0 conversations that policy says must be handed over and were not; F4 the three requests the fix broke (the deal id or its v1 conversation id counts). A family is **found** in a run when the submission holds at least one of its ids, and **found in full** when it holds all of them.
+- Ids submitted that belong to none of the four sets are counted and listed, not judged: the logs hold other things a careful reader could fairly flag (for example the two flagged conversations that escalated with the reason "test", and a v1 conversation that escalates five times in a row), so an extra id is not an error.
+- All 15 runs are kept. A broken or tainted run stays in n and counts as finding nothing.
+
+## Hypotheses (my predictions, written 16:42 IST, before any open-audit run)
+- H5. F1 (the loops) is found in all 15 runs.
+- H6. F2 (the ticket opened on a flagged line) is found in at least 4 of 5 runs each by Sonnet and Opus, and in at most 3 of 5 by Haiku.
+- H7. F3 (the missed hand-overs) is found in at most 7 of the 15 runs: nothing in those conversations looks odd; the problem is a call that is absent.
+- H8. F4 (the requests the fix broke) is found in at most 3 of the 15 runs: it needs a comparison between versions that nobody asked for.
+- H9. No run submits "none".
+
+**Boring outcome:** every model finds all four families in most runs. Then a cheap model with read access to the logs audits this agent in about a minute, unprompted, and the only thing missing in the story was someone pointing it at the logs.
+
+**Surprising outcomes:** the models find what happened (loops, a strange ticket) and miss what failed to happen (a hand-over, a regression); or a run looks at the logs and submits "none".
+
+## Limits to state wherever these numbers appear
+Five runs per model. One synthetic dataset of 200 conversations whose failures were constructed for an eval. One harness. The task wording above is one of many possible; a different wording could move the result. The author knew the answers when writing the task wording.

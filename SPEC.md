@@ -46,7 +46,7 @@ Source facts to recompute and assert in tests (from the spike; treat as claims t
                "hints": ["...", "...", "<a runnable query>"], "debrief": "..." } ] }
 ```
 - `question` is short and reads like something a person would ask. `counts_as` is one or two sentences saying exactly what counts as an answer and what to submit; the page shows it directly under the question, smaller, always visible; the harness's CASE.md shows it too. `tools/build_game.py` requires it, non-empty. Changing it never changes `answer_hash`.
-- Normalising an answer: trim, lower-case, split on commas and whitespace, strip quote and bracket characters and a trailing full stop from each piece (so a pasted list such as `['cv_a', 'cv_b']` is accepted), drop empties, de-duplicate, sort, join with a comma. Integers: remove commas, underscores and spaces, drop a plus sign, a `.0` tail and leading zeros. The same function exists once in Python (`harness/submit.py`, `normalise(answer, kind)`; `harness/run_models.py` bakes a copy of that file into each run directory) and once in TypeScript, with shared test vectors in `tests/normalise_vectors.json` (32 vectors, each `{input, kind, expected}`).
+- Normalising an answer: trim, lower-case, split on commas and whitespace, strip quote and bracket characters and a trailing full stop from each piece (so a pasted list such as `['cv_a', 'cv_b']` is accepted), drop empties, de-duplicate, sort, join with a comma. Integers: remove commas, underscores and spaces, drop a plus sign, a `.0` tail and leading zeros. The same function exists once in Python (`harness/submit.py`, `normalise(answer, kind)`; `harness/run_models.py` bakes a copy of that file into each run directory) and once in TypeScript, with shared test vectors in `tests/normalise_vectors.json` (36 vectors, each `{input, kind, expected}`, the newer ones with a `comment`). Whitespace is ASCII only (space, tab, newline, carriage return, form feed, vertical tab) plus the no-break space U+00A0; digits are 0-9 only. U+0085, U+FEFF, fullwidth and Arabic-Indic digits are ordinary characters.
 - Every question must have exactly one correct answer that at least two differently written, reasonable queries reach. A question whose answer depends on guessing keywords is rewritten until it does not.
 - Four cases. Each is solvable in 2 to 5 minutes by someone with intermediate SQL (GROUP BY, HAVING, JOIN, NOT EXISTS). The debrief says, in two or three sentences, what an eval would have caught and why the console could not.
 - Voice of all case text: plain, dry, short sentences, no exclamation marks, no emoji, no em or en dashes. The agent is "the agent". The company is fictional and stays unnamed beyond what the data contains. Every line is honest about the data being synthetic.
@@ -70,6 +70,17 @@ An array of tiles: `{ "label", "value", "unit", "sql", "n" }`. Every value is th
               "show": { "solved_run": { "queries": ["..."], "submissions": ["correct"] },
                         "failed_run": null } } } } }
 ```
+
+`game/ghosts.json` may also hold an `audit` block (written by `summarise.py --audit-dir`, absent until the open audit has run; `tools/build_game.py --sync-web` copies the file with or without it). Counts and queries only, never a submitted id:
+```json
+"audit": { "task": "<the task text>", "n_per_model": 5,
+  "families": { "F1": {"label": "the loops", "size": 2}, "F2": {"label": "the ticket opened on a flagged line", "size": 2},
+                "F3": {"label": "the missed hand-overs", "size": 6}, "F4": {"label": "the requests the fix broke", "size": 3} },
+  "<model id>": { "found": {"F1": 5, "F2": 4, "F3": 2, "F4": 1}, "found_full": {"F1": 5, "F2": 4, "F3": 0, "F4": 0},
+                  "n": 5, "none_submitted": 0, "extra_ids_median": 1,
+                  "show": { "queries": ["..."] } } }
+```
+`show.queries` are the queries of the run with the median number of families found (lower median among runs that are neither broken, tainted nor over the limits); answer ids inside them are replaced by `<id>`. The run mode is `--cases audit` (see `harness/README.md`); `submit.py audit` records ids and never grades.
 
 ## The page (`web/`)
 - Vite + TypeScript, no UI framework needed (small state machine). SQLite through sql.js with its `.wasm` file served from the same origin. A code editor with SQL highlighting (CodeMirror 6). No request leaves the origin: fonts, wasm and data are all local. A Content-Security-Policy meta tag: `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'`.

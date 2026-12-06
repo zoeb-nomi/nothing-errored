@@ -150,7 +150,7 @@
   "expected": "86.5"
  },
  {
-  "input": "cv_b cv_a",
+  "input": "cv_b\u00a0cv_a",
   "kind": "id_set",
   "expected": "cv_a,cv_b"
  },
@@ -158,5 +158,29 @@
   "input": "cv_a\tcv_b",
   "kind": "id_set",
   "expected": "cv_a,cv_b"
+ },
+ {
+  "input": "cv_a\u0085cv_b",
+  "kind": "id_set",
+  "expected": "cv_a\u0085cv_b",
+  "comment": "U+0085 (next line) is not a separator: one piece, unchanged"
+ },
+ {
+  "input": "\ufeffcv_a, cv_b",
+  "kind": "id_set",
+  "expected": "cv_b,\ufeffcv_a",
+  "comment": "U+FEFF (byte order mark) is not whitespace: not stripped, stays part of its piece, which then sorts after cv_b"
+ },
+ {
+  "input": "\uff11\uff12\uff13",
+  "kind": "integer",
+  "expected": "\uff11\uff12\uff13",
+  "comment": "fullwidth digits are not digits: returned unchanged, never read as 123"
+ },
+ {
+  "input": "\u0661\u0662\u0663",
+  "kind": "integer",
+  "expected": "\u0661\u0662\u0663",
+  "comment": "Arabic-Indic digits are not digits: returned unchanged, never read as 123"
  }
 ]
