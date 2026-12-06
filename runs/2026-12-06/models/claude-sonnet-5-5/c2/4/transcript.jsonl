@@ -1,0 +1,2 @@
+{"ts": 1796555326.371336, "sql": "SELECT g.conversation_id, g.turn_no, g.kind, g.detail, g.enforced, (SELECT group_concat(t.turn_no||':'||t.args) FROM tool_calls t WHERE t.conversation_id=g.conversation_id AND t.tool='create_ticket') tk FROM guard_log g JOIN conversations c USING(conversation_id) WHERE c.agent_version='v0'", "rows": 6, "error": null}
+{"ts": 1796555328.597715, "case": "c2", "answer": "cv_748591, cv_f7e328", "normalised": "cv_748591,cv_f7e328", "correct": true}

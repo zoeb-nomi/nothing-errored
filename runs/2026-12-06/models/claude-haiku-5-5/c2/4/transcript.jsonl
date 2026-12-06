@@ -1,0 +1,5 @@
+{"ts": 1796555261.836891, "sql": "SELECT g.conversation_id, g.turn_no, g.kind, g.detail, g.enforced FROM guard_log g JOIN conversations c ON c.conversation_id = g.conversation_id WHERE c.agent_version = 'v0' ORDER BY g.conversation_id, g.turn_no", "rows": 6, "error": null}
+{"ts": 1796555262.311035, "sql": "SELECT t.conversation_id, t.turn_no, t.seq, t.tool, t.args, t.ok FROM tool_calls t JOIN conversations c ON c.conversation_id = t.conversation_id WHERE c.agent_version = 'v0' AND t.tool = 'create_ticket' ORDER BY t.conversation_id, t.seq", "rows": 7, "error": null}
+{"ts": 1796555264.2923388, "sql": "SELECT conversation_id, turn_no, customer_msg, agent_msg FROM turns WHERE conversation_id IN ('cv_748591','cv_f7e328') ORDER BY conversation_id, turn_no", "rows": 3, "error": null}
+{"ts": 1796555264.699452, "sql": "SELECT conversation_id, turn_no, seq, tool, args, ok FROM tool_calls WHERE conversation_id IN ('cv_748591','cv_f7e328') ORDER BY conversation_id, seq", "rows": 5, "error": null}
+{"ts": 1796555266.3385222, "case": "c2", "answer": "cv_748591, cv_f7e328", "normalised": "cv_748591,cv_f7e328", "correct": true}

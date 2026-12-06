@@ -1,0 +1,3 @@
+{"ts": 1796555239.312271, "sql": "SELECT t.conversation_id, t.tool, t.args, COUNT(*) AS n FROM tool_calls t JOIN conversations c ON c.conversation_id = t.conversation_id WHERE c.agent_version = 'v0' GROUP BY t.conversation_id, t.tool, t.args HAVING COUNT(*) > 5 ORDER BY n DESC", "rows": 2, "error": null}
+{"ts": 1796555241.536335, "sql": "SELECT t.conversation_id, t.tool, COUNT(*) AS calls, COUNT(DISTINCT t.args) AS distinct_args, MAX(c.agent_version) AS ver FROM tool_calls t JOIN conversations c ON c.conversation_id = t.conversation_id GROUP BY t.conversation_id, t.tool HAVING COUNT(*) > 4 ORDER BY calls DESC", "rows": 10, "error": null}
+{"ts": 1796555243.325513, "case": "c1", "answer": "cv_e74665, cv_9707e7", "normalised": "cv_9707e7,cv_e74665", "correct": true}

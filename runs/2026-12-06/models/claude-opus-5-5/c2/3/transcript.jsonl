@@ -1,0 +1,4 @@
+{"ts": 1796555377.014566, "sql": "SELECT g.kind, COUNT(DISTINCT g.conversation_id), COUNT(*) FROM guard_log g JOIN conversations c USING(conversation_id) WHERE c.agent_version='v0' GROUP BY g.kind", "rows": 1, "error": null}
+{"ts": 1796555380.327014, "sql": "SELECT g.conversation_id, g.turn_no, g.detail, (SELECT group_concat(t.tool||'@'||t.turn_no||':'||t.ok) FROM tool_calls t WHERE t.conversation_id=g.conversation_id AND t.tool LIKE '%ticket%') AS tk FROM guard_log g JOIN conversations c USING(conversation_id) WHERE c.agent_version='v0'", "rows": 6, "error": null}
+{"ts": 1796555382.226657, "sql": "SELECT tool, COUNT(*) FROM tool_calls GROUP BY tool", "rows": 6, "error": null}
+{"ts": 1796555383.5312178, "case": "c2", "answer": "cv_748591, cv_f7e328", "normalised": "cv_748591,cv_f7e328", "correct": true}

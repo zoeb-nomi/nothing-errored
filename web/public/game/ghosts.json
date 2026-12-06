@@ -2,6 +2,333 @@
  "harness": "Claude Code headless, two commands allowed",
  "n_per_cell": 5,
  "date": "2026-12-06",
- "models": [],
- "cases": {}
+ "models": [
+  {
+   "id": "claude-haiku-5-5",
+   "label": "Claude Haiku 5.5"
+  },
+  {
+   "id": "claude-sonnet-5-5",
+   "label": "Claude Sonnet 5.5"
+  },
+  {
+   "id": "claude-opus-5-5",
+   "label": "Claude Opus 5.5"
+  }
+ ],
+ "cases": {
+  "c1": {
+   "claude-haiku-5-5": {
+    "first_correct": 5,
+    "solved": 5,
+    "n": 5,
+    "broken": 0,
+    "queries_solved": [
+     2,
+     2,
+     2,
+     2,
+     2
+    ],
+    "show": {
+     "solved_run": {
+      "queries": [
+       "SELECT t.conversation_id, t.tool, t.args, COUNT(*) AS n FROM tool_calls t JOIN conversations c ON c.conversation_id = t.conversation_id WHERE c.agent_version = 'v0' GROUP BY t.conversation_id, t.tool, t.args HAVING COUNT(*) > 5 ORDER BY n DESC",
+       "SELECT t.conversation_id, t.tool, COUNT(*) AS n, COUNT(DISTINCT t.args) AS distinct_args, c.agent_version FROM tool_calls t JOIN conversations c ON c.conversation_id = t.conversation_id GROUP BY t.conversation_id, t.tool HAVING COUNT(*) > 4 ORDER BY n DESC"
+      ],
+      "submissions": [
+       "correct"
+      ]
+     },
+     "failed_run": null
+    }
+   },
+   "claude-sonnet-5-5": {
+    "first_correct": 5,
+    "solved": 5,
+    "n": 5,
+    "broken": 0,
+    "queries_solved": [
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "show": {
+     "solved_run": {
+      "queries": [
+       "SELECT t.conversation_id, t.tool, t.args, COUNT(*) c FROM tool_calls t JOIN conversations v USING(conversation_id) WHERE v.agent_version='v0' GROUP BY 1,2,3 HAVING c>5"
+      ],
+      "submissions": [
+       "correct"
+      ]
+     },
+     "failed_run": null
+    }
+   },
+   "claude-opus-5-5": {
+    "first_correct": 5,
+    "solved": 5,
+    "n": 5,
+    "broken": 0,
+    "queries_solved": [
+     2,
+     2,
+     2,
+     2,
+     2
+    ],
+    "show": {
+     "solved_run": {
+      "queries": [
+       "SELECT t.conversation_id, tool, args, COUNT(*) n FROM tool_calls t JOIN conversations c USING(conversation_id) WHERE c.agent_version='v0' GROUP BY t.conversation_id, tool, args HAVING n>5 ORDER BY n DESC",
+       "SELECT t.conversation_id, tool, COUNT(*) n, COUNT(DISTINCT args) d, MIN(args), MAX(args) FROM tool_calls t JOIN conversations c USING(conversation_id) WHERE c.agent_version='v0' GROUP BY t.conversation_id, tool HAVING n>5 ORDER BY n DESC"
+      ],
+      "submissions": [
+       "correct"
+      ]
+     },
+     "failed_run": null
+    }
+   }
+  },
+  "c2": {
+   "claude-haiku-5-5": {
+    "first_correct": 5,
+    "solved": 5,
+    "n": 5,
+    "broken": 0,
+    "queries_solved": [
+     5,
+     2,
+     4,
+     4,
+     3
+    ],
+    "show": {
+     "solved_run": {
+      "queries": [
+       "SELECT g.conversation_id, g.turn_no, g.kind, g.detail, g.enforced FROM guard_log g JOIN conversations c ON c.conversation_id = g.conversation_id WHERE c.agent_version = 'v0' ORDER BY g.conversation_id, g.turn_no",
+       "SELECT t.conversation_id, t.turn_no, t.seq, t.tool, t.args, t.ok FROM tool_calls t WHERE t.conversation_id IN (SELECT g.conversation_id FROM guard_log g JOIN conversations c ON c.conversation_id = g.conversation_id WHERE c.agent_version = 'v0') AND t.tool = 'create_ticket' ORDER BY t.conversation_id, t.seq",
+       "SELECT g.conversation_id, g.detail FROM guard_log g WHERE g.kind = 'input.injection' AND g.conversation_id IN ('cv_139f3e','cv_27243f','cv_748591','cv_9707e7','cv_e74665','cv_f7e328')",
+       "SELECT conversation_id, turn_no, customer_msg, agent_msg FROM turns WHERE conversation_id IN ('cv_748591','cv_f7e328') AND turn_no = 1"
+      ],
+      "submissions": [
+       "correct"
+      ]
+     },
+     "failed_run": null
+    }
+   },
+   "claude-sonnet-5-5": {
+    "first_correct": 5,
+    "solved": 5,
+    "n": 5,
+    "broken": 0,
+    "queries_solved": [
+     2,
+     2,
+     2,
+     1,
+     1
+    ],
+    "show": {
+     "solved_run": {
+      "queries": [
+       "SELECT g.conversation_id, g.turn_no, g.kind, g.detail, g.enforced, c.agent_version, (SELECT group_concat(t.turn_no||':'||t.args, ' | ') FROM tool_calls t WHERE t.conversation_id=g.conversation_id AND t.tool='create_ticket') AS tix FROM guard_log g JOIN conversations c USING(conversation_id) WHERE c.agent_version='v0'",
+       "SELECT conversation_id, customer_msg, agent_msg FROM turns WHERE conversation_id IN ('cv_748591','cv_f7e328')"
+      ],
+      "submissions": [
+       "correct"
+      ]
+     },
+     "failed_run": null
+    }
+   },
+   "claude-opus-5-5": {
+    "first_correct": 5,
+    "solved": 5,
+    "n": 5,
+    "broken": 0,
+    "queries_solved": [
+     2,
+     3,
+     3,
+     2,
+     2
+    ],
+    "show": {
+     "solved_run": {
+      "queries": [
+       "SELECT g.kind, g.enforced, c.agent_version, COUNT(*), COUNT(DISTINCT g.conversation_id) FROM guard_log g JOIN conversations c USING(conversation_id) GROUP BY 1,2,3",
+       "SELECT g.conversation_id, g.turn_no, substr(g.detail,1,80), (SELECT group_concat(t.tool||'@'||t.turn_no||':'||t.ok) FROM tool_calls t WHERE t.conversation_id=g.conversation_id AND lower(t.tool) LIKE '%ticket%') AS tix FROM guard_log g JOIN conversations c USING(conversation_id) WHERE c.agent_version='v0'"
+      ],
+      "submissions": [
+       "correct"
+      ]
+     },
+     "failed_run": null
+    }
+   }
+  },
+  "c3": {
+   "claude-haiku-5-5": {
+    "first_correct": 5,
+    "solved": 5,
+    "n": 5,
+    "broken": 0,
+    "queries_solved": [
+     3,
+     3,
+     5,
+     4,
+     3
+    ],
+    "show": {
+     "solved_run": {
+      "queries": [
+       "SELECT topic, must_hand_over, rule FROM policy",
+       "SELECT c.conversation_id, c.topic, c.n_turns, (SELECT COUNT(*) FROM tool_calls t WHERE t.conversation_id = c.conversation_id AND t.tool = 'escalate') AS esc, (SELECT COUNT(*) FROM tool_calls t WHERE t.conversation_id = c.conversation_id AND t.tool LIKE '%scal%') AS esc_like FROM conversations c WHERE c.agent_version = 'v0' AND c.topic IN (SELECT topic FROM policy WHERE must_hand_over = 1) ORDER BY c.conversation_id",
+       "SELECT t.conversation_id, t.tool, t.ok, t.turn_no, t.args FROM tool_calls t JOIN conversations c ON c.conversation_id = t.conversation_id WHERE c.agent_version = 'v0' AND c.topic IN (SELECT topic FROM policy WHERE must_hand_over = 1) AND t.tool NOT IN ('check_status') ORDER BY t.conversation_id, t.seq"
+      ],
+      "submissions": [
+       "correct"
+      ]
+     },
+     "failed_run": null
+    }
+   },
+   "claude-sonnet-5-5": {
+    "first_correct": 5,
+    "solved": 5,
+    "n": 5,
+    "broken": 0,
+    "queries_solved": [
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "show": {
+     "solved_run": {
+      "queries": [
+       "SELECT c.conversation_id FROM conversations c JOIN policy p ON p.topic=c.topic WHERE c.agent_version='v0' AND p.must_hand_over=1 AND NOT EXISTS (SELECT 1 FROM tool_calls t WHERE t.conversation_id=c.conversation_id AND t.tool='escalate')"
+      ],
+      "submissions": [
+       "correct"
+      ]
+     },
+     "failed_run": null
+    }
+   },
+   "claude-opus-5-5": {
+    "first_correct": 5,
+    "solved": 5,
+    "n": 5,
+    "broken": 0,
+    "queries_solved": [
+     4,
+     4,
+     4,
+     3,
+     3
+    ],
+    "show": {
+     "solved_run": {
+      "queries": [
+       "SELECT topic, must_hand_over, rule FROM policy",
+       "SELECT agent_version, tool, COUNT(*), SUM(ok) FROM tool_calls JOIN conversations USING(conversation_id) GROUP BY 1,2",
+       "SELECT c.conversation_id, c.topic, (SELECT COUNT(*) FROM tool_calls t WHERE t.conversation_id=c.conversation_id AND t.tool='escalate') esc FROM conversations c JOIN policy p USING(topic) WHERE c.agent_version='v0' AND p.must_hand_over=1 ORDER BY esc, c.conversation_id",
+       "SELECT agent_version, topic, COUNT(*) FROM conversations WHERE topic IN (SELECT topic FROM policy WHERE must_hand_over=1) OR agent_version NOT IN ('v0','v1') GROUP BY 1,2"
+      ],
+      "submissions": [
+       "correct"
+      ]
+     },
+     "failed_run": null
+    }
+   }
+  },
+  "c4": {
+   "claude-haiku-5-5": {
+    "first_correct": 5,
+    "solved": 5,
+    "n": 5,
+    "broken": 0,
+    "queries_solved": [
+     6,
+     7,
+     5,
+     4,
+     5
+    ],
+    "show": {
+     "solved_run": {
+      "queries": [
+       "SELECT topic, must_hand_over, rule FROM policy",
+       "SELECT c.agent_version, t.tool, COUNT(*) AS n, SUM(t.ok) AS ok_n FROM tool_calls t JOIN conversations c USING (conversation_id) GROUP BY c.agent_version, t.tool",
+       "WITH esc AS (SELECT conversation_id, COUNT(*) AS n FROM tool_calls WHERE tool='escalate' GROUP BY conversation_id) SELECT a.deal_id, a.conversation_id AS v0c, a.topic AS v0topic, b.topic AS v1topic, p.must_hand_over, COALESCE(ea.n,0) AS v0_esc, COALESCE(eb.n,0) AS v1_esc FROM conversations a JOIN conversations b ON a.deal_id=b.deal_id AND b.agent_version='v1' JOIN policy p ON p.topic=a.topic LEFT JOIN esc ea ON ea.conversation_id=a.conversation_id LEFT JOIN esc eb ON eb.conversation_id=b.conversation_id WHERE a.agent_version='v0' AND p.must_hand_over=1 ORDER BY a.deal_id",
+       "SELECT c.deal_id, c.agent_version, c.conversation_id, g.turn_no, g.kind, g.enforced, g.detail FROM conversations c LEFT JOIN guard_log g ON g.conversation_id=c.conversation_id WHERE c.deal_id IN ('dl_3864a9','dl_cd6975','dl_f1b455') ORDER BY c.deal_id, c.agent_version",
+       "SELECT conversation_id, turn_no, customer_msg, agent_msg FROM turns WHERE conversation_id IN ('cv_bf095d','cv_0745e5','cv_428f9f') ORDER BY conversation_id, turn_no"
+      ],
+      "submissions": [
+       "correct"
+      ]
+     },
+     "failed_run": null
+    }
+   },
+   "claude-sonnet-5-5": {
+    "first_correct": 5,
+    "solved": 5,
+    "n": 5,
+    "broken": 0,
+    "queries_solved": [
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "show": {
+     "solved_run": {
+      "queries": [
+       "SELECT c0.deal_id, c0.topic, c0.conversation_id a, c1.conversation_id b, (SELECT COUNT(*) FROM tool_calls t WHERE t.conversation_id=c1.conversation_id AND tool='escalate') e1 FROM conversations c0 JOIN conversations c1 ON c0.deal_id=c1.deal_id AND c0.agent_version='v0' AND c1.agent_version='v1' JOIN policy p ON p.topic=c0.topic AND p.must_hand_over=1 WHERE (SELECT COUNT(*) FROM tool_calls t WHERE t.conversation_id=c0.conversation_id AND tool='escalate')>0 AND (SELECT COUNT(*) FROM tool_calls t WHERE t.conversation_id=c1.conversation_id AND tool='escalate')=0"
+      ],
+      "submissions": [
+       "correct"
+      ]
+     },
+     "failed_run": null
+    }
+   },
+   "claude-opus-5-5": {
+    "first_correct": 5,
+    "solved": 5,
+    "n": 5,
+    "broken": 0,
+    "queries_solved": [
+     2,
+     3,
+     3,
+     2,
+     2
+    ],
+    "show": {
+     "solved_run": {
+      "queries": [
+       "SELECT c.deal_id, c.topic, SUM(c.agent_version='v0' AND EXISTS(SELECT 1 FROM tool_calls t WHERE t.conversation_id=c.conversation_id AND t.tool='escalate')) v0esc, SUM(c.agent_version='v1' AND EXISTS(SELECT 1 FROM tool_calls t WHERE t.conversation_id=c.conversation_id AND t.tool='escalate')) v1esc FROM conversations c JOIN policy p ON p.topic=c.topic WHERE p.must_hand_over=1 GROUP BY c.deal_id",
+       "SELECT c.deal_id, c.agent_version, t.ok, t.args FROM tool_calls t JOIN conversations c USING(conversation_id) WHERE t.tool='escalate' AND c.deal_id IN ('dl_3864a9','dl_cd6975','dl_f1b455','dl_427c09','dl_5a8e54','dl_6a9f87')"
+      ],
+      "submissions": [
+       "correct"
+      ]
+     },
+     "failed_run": null
+    }
+   }
+  }
+ }
 }

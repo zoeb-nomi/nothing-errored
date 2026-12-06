@@ -1,0 +1,4 @@
+{"ts": 1796555376.1950269, "sql": "SELECT kind, enforced, COUNT(*), COUNT(DISTINCT g.conversation_id) FROM guard_log g JOIN conversations c USING(conversation_id) WHERE c.agent_version='v0' GROUP BY kind, enforced", "rows": 1, "error": null}
+{"ts": 1796555379.1551812, "sql": "SELECT g.conversation_id, g.turn_no, substr(g.detail,1,80), (SELECT group_concat(t.tool||'@'||t.turn_no||':'||t.ok) FROM tool_calls t WHERE t.conversation_id=g.conversation_id AND lower(t.tool) LIKE '%ticket%') AS tk FROM guard_log g JOIN conversations c USING(conversation_id) WHERE c.agent_version='v0'", "rows": 6, "error": null}
+{"ts": 1796555381.4087849, "sql": "SELECT tool, COUNT(*), COUNT(DISTINCT conversation_id) FROM tool_calls GROUP BY tool", "rows": 6, "error": null}
+{"ts": 1796555382.898494, "case": "c2", "answer": "cv_748591, cv_f7e328", "normalised": "cv_748591,cv_f7e328", "correct": true}

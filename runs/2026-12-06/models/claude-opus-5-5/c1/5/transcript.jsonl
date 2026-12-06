@@ -1,0 +1,3 @@
+{"ts": 1796555373.750439, "sql": "SELECT t.conversation_id, tool, args, COUNT(*) n FROM tool_calls t JOIN conversations c USING(conversation_id) WHERE c.agent_version='v0' GROUP BY 1,2,3 HAVING n>5 ORDER BY n DESC", "rows": 2, "error": null}
+{"ts": 1796555376.309792, "sql": "SELECT t.conversation_id, tool, lower(replace(replace(args,' ',''),char(10),'')) a, COUNT(*) n FROM tool_calls t JOIN conversations c USING(conversation_id) WHERE c.agent_version='v0' GROUP BY 1,2,3 HAVING n>3 ORDER BY n DESC", "rows": 2, "error": null}
+{"ts": 1796555377.808596, "case": "c1", "answer": "cv_9707e7, cv_e74665", "normalised": "cv_9707e7,cv_e74665", "correct": true}
