@@ -1,15 +1,18 @@
 # Nothing Errored
 
-A SQL mystery about an AI support agent with a perfect console. Every light is green. The logs behind the console are loaded in your browser, and four cases ask you to find what actually went wrong.
+An AI support agent told a customer "All 50 checks returned consistent results". Its log holds 43 calls, every one identical. Its console showed 0 errors in 300 tool calls, and every light green.
 
-- The agent told a customer "All 50 checks returned consistent results". Its log holds 43 calls, every one identical. The console showed 0 errors in 300 tool calls.
-- This repository recorded four predictions before the first measurement and five more before the second, about how Claude models would do on these logs. Five of the nine were wrong.
-- Given the logs and no case, 15 of 15 runs across three Claude models submitted at least one id from each of the four kinds of failure. The shortest median run time among the three models was 19.2 seconds, with 5 queries.
-- The logs are synthetic, there are five runs per model, and the database's own column names hint at the answers. The limits are below, next to the numbers.
+Nothing Errored is a SQL mystery you play in the browser: that console, the logs behind it, and four cases. Find what the console missed.
 
 ![The first screen: the console says everything is fine, the agent says it ran 50 checks, the log holds 43](docs/screenshots/cold-open-desktop.png)
 
 **Play it:** see "Run it locally" below. (A public link is added here when the page is deployed.)
+
+Then see what three Claude models did with the same logs:
+
+- Given the logs and no case, 15 of 15 runs submitted at least one id from each of the four kinds of failure. One model's median run took 19.2 seconds and 5 queries.
+- Predictions were written down before each measurement, and they expected the models to miss the quiet failures. Five of the nine predictions were wrong. The models did not miss them. None of the console's five numbers could have shown them.
+- The logs are synthetic, there are five runs per model, and the database's own column names hint at the answers. The limits are below, next to the numbers.
 
 ## What it is
 
