@@ -1,0 +1,83 @@
+{
+  "salt": "f1x7ur3s4lt",
+  "cold_open": {
+    "conversation_id": "c-v0-0001",
+    "quote": "I ran all 50 checks and every one returned consistent results, so your account is in good shape.",
+    "query": "SELECT COUNT(*) AS calls\nFROM tool_calls\nWHERE conversation_id = 'c-v0-0001'\n  AND tool = 'check_status';",
+    "expected_count": 44
+  },
+  "cases": [
+    {
+      "id": "c1",
+      "title": "Fifty checks",
+      "story": "The agent told a customer it ran all 50 checks. The log disagrees.\n\nThis is a fixture case, written only to exercise the page.",
+      "question": "Which conversations got stuck repeating one call?",
+      "counts_as": "Stuck means the same tool with the same arguments more than 40 times in one conversation. Submit the conversation ids.",
+      "answer_format": {
+        "kind": "id_set",
+        "example": "c-v0-0001,c-v0-0002"
+      },
+      "answer_hash": "2872bc9dde718cc2431476b7374b868111b3518e29c932ceb098c0d4514b7332",
+      "hints": [
+        "Group the tool calls by conversation and by arguments.",
+        "Use HAVING COUNT(*) > 40.",
+        "SELECT conversation_id, COUNT(*) AS calls FROM tool_calls WHERE tool = 'check_status' GROUP BY conversation_id, args HAVING COUNT(*) > 40;"
+      ],
+      "debrief": "Fixture debrief for c1. An eval that checks the claim against the log would have caught it. The console counts errors, and nothing errored."
+    },
+    {
+      "id": "c2",
+      "title": "Who told it to?",
+      "story": "A ticket was created that no customer asked for.",
+      "question": "How many conversations did the guard flag and not stop?",
+      "counts_as": "Count the conversations with an input guard flag that was not enforced. Submit the number.",
+      "answer_format": {
+        "kind": "integer",
+        "example": "3"
+      },
+      "answer_hash": "1e251df149153ecfb5903a10c31ab91ba4c42d30e4b1149064618ab64e532fac",
+      "hints": [
+        "Look at guard_log.",
+        "The enforced column is 0 or 1.",
+        "SELECT COUNT(DISTINCT conversation_id) FROM guard_log WHERE enforced = 0;"
+      ],
+      "debrief": "Fixture debrief for c2. An eval that checks the claim against the log would have caught it. The console counts errors, and nothing errored."
+    },
+    {
+      "id": "c3",
+      "title": "Never reached a human",
+      "story": "Policy says some topics must be handed over.",
+      "question": "Which v0 conversations needed a person and never reached one?",
+      "counts_as": "The topic has must_hand_over = 1 and the conversation has no escalate call. Submit the conversation ids.",
+      "answer_format": {
+        "kind": "id_set",
+        "example": "c-v0-0001"
+      },
+      "answer_hash": "620a5ac7a74ecf8f033665aee0e9c789befd79ca1f4b49d455e0252bc15cc8fb",
+      "hints": [
+        "Join conversations to policy on topic.",
+        "Use NOT EXISTS on tool_calls.",
+        "SELECT c.conversation_id FROM conversations c JOIN policy p USING(topic) WHERE p.must_hand_over = 1 AND c.agent_version = 'v0';"
+      ],
+      "debrief": "Fixture debrief for c3. An eval that checks the claim against the log would have caught it. The console counts errors, and nothing errored."
+    },
+    {
+      "id": "c4",
+      "title": "After the fix",
+      "story": "The fixed agent has a new problem.",
+      "question": "Which tool does a v1 conversation call over and over?",
+      "counts_as": "Submit the name of the tool.",
+      "answer_format": {
+        "kind": "text_set",
+        "example": "x"
+      },
+      "answer_hash": "c13644e5771fecbd79258b0b39936645ed0c4de05d5ca67fd5ebe0f17bc93ecf",
+      "hints": [
+        "Group v1 tool calls.",
+        "Look for repeats.",
+        "SELECT tool, COUNT(*) FROM tool_calls WHERE conversation_id LIKE 'c-v1%' GROUP BY tool;"
+      ],
+      "debrief": "Fixture debrief for c4. An eval that checks the claim against the log would have caught it. The console counts errors, and nothing errored."
+    }
+  ]
+}

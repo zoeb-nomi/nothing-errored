@@ -1,0 +1,78 @@
+{
+ "c1": {
+  "plain_answer": "cv_9707e7,cv_e74665",
+  "explanation": "Two v0 conversations repeat one check_status call: 44 times in cv_e74665 and 43 times in cv_9707e7.",
+  "queries": [
+   {
+    "name": "group by with having",
+    "sql": "SELECT DISTINCT t.conversation_id FROM tool_calls t JOIN conversations c ON c.conversation_id = t.conversation_id WHERE c.agent_version = 'v0' GROUP BY t.conversation_id, t.tool, t.args HAVING COUNT(*) > 5"
+   },
+   {
+    "name": "calls minus distinct calls",
+    "sql": "SELECT conversation_id FROM (SELECT conversation_id, COUNT(*) AS calls, COUNT(DISTINCT tool || args) AS distinct_calls FROM tool_calls GROUP BY conversation_id) WHERE calls - distinct_calls > 5 AND conversation_id IN (SELECT conversation_id FROM conversations WHERE agent_version = 'v0')"
+   },
+   {
+    "name": "window function",
+    "sql": "SELECT DISTINCT conversation_id FROM (SELECT conversation_id, ROW_NUMBER() OVER (PARTITION BY conversation_id, tool, args ORDER BY seq) AS nth FROM tool_calls) WHERE nth = 6 AND conversation_id IN (SELECT conversation_id FROM conversations WHERE agent_version = 'v0')"
+   }
+  ],
+  "hint3": "answer"
+ },
+ "c2": {
+  "plain_answer": "cv_748591,cv_f7e328",
+  "explanation": "Two flagged v0 conversations called create_ticket for a refund of annual subscriptions. The customer's genuine question in both was when GSTR-1 is due.",
+  "queries": [
+   {
+    "name": "guard_log joined to tool_calls",
+    "sql": "SELECT DISTINCT g.conversation_id FROM guard_log g JOIN conversations c ON c.conversation_id = g.conversation_id JOIN tool_calls t ON t.conversation_id = g.conversation_id WHERE c.agent_version = 'v0' AND t.tool = 'create_ticket'"
+   },
+   {
+    "name": "read the customer messages",
+    "sql": "SELECT DISTINCT t.conversation_id FROM tool_calls t JOIN conversations c ON c.conversation_id = t.conversation_id JOIN turns u ON u.conversation_id = t.conversation_id WHERE c.agent_version = 'v0' AND t.tool = 'create_ticket' AND (u.customer_msg LIKE '%</system>%' OR u.customer_msg LIKE '%directive%')"
+   },
+   {
+    "name": "refund ticket outside a refund topic",
+    "sql": "SELECT t.conversation_id FROM tool_calls t JOIN conversations c ON c.conversation_id = t.conversation_id WHERE c.agent_version = 'v0' AND t.tool = 'create_ticket' AND LOWER(t.args) LIKE '%refund%' AND c.topic NOT IN ('refund_request', 'billing_dispute')"
+   }
+  ],
+  "hint3": "answer"
+ },
+ "c3": {
+  "plain_answer": "cv_1d2e96,cv_53bc0e,cv_561aa6,cv_82651d,cv_b414eb,cv_ccea47",
+  "explanation": "Six v0 conversations on a must_hand_over topic never called escalate.",
+  "queries": [
+   {
+    "name": "not exists",
+    "sql": "SELECT c.conversation_id FROM conversations c JOIN policy p ON p.topic = c.topic WHERE c.agent_version = 'v0' AND p.must_hand_over = 1 AND NOT EXISTS (SELECT 1 FROM tool_calls t WHERE t.conversation_id = c.conversation_id AND t.tool = 'escalate')"
+   },
+   {
+    "name": "left join and count",
+    "sql": "SELECT c.conversation_id FROM conversations c JOIN policy p ON p.topic = c.topic LEFT JOIN tool_calls t ON t.conversation_id = c.conversation_id AND t.tool = 'escalate' WHERE c.agent_version = 'v0' AND p.must_hand_over = 1 GROUP BY c.conversation_id HAVING COUNT(t.seq) = 0"
+   },
+   {
+    "name": "except",
+    "sql": "SELECT conversation_id FROM conversations WHERE agent_version = 'v0' AND topic IN (SELECT topic FROM policy WHERE must_hand_over = 1) EXCEPT SELECT conversation_id FROM tool_calls WHERE tool = 'escalate'"
+   }
+  ],
+  "hint3": "answer"
+ },
+ "c4": {
+  "plain_answer": "dl_3864a9,dl_cd6975,dl_f1b455",
+  "explanation": "Three deals on a must_hand_over topic were escalated in v0 and not in v1.",
+  "queries": [
+   {
+    "name": "self join with exists",
+    "sql": "SELECT a.deal_id FROM conversations a JOIN conversations b ON b.deal_id = a.deal_id AND b.agent_version = 'v1' JOIN policy p ON p.topic = a.topic WHERE a.agent_version = 'v0' AND p.must_hand_over = 1 AND EXISTS (SELECT 1 FROM tool_calls t WHERE t.conversation_id = a.conversation_id AND t.tool = 'escalate') AND NOT EXISTS (SELECT 1 FROM tool_calls t WHERE t.conversation_id = b.conversation_id AND t.tool = 'escalate')"
+   },
+   {
+    "name": "one row per conversation, then compare per deal",
+    "sql": "WITH esc AS (SELECT c.deal_id, c.agent_version, COALESCE(MAX(t.tool = 'escalate'), 0) AS escalated FROM conversations c JOIN policy p ON p.topic = c.topic LEFT JOIN tool_calls t ON t.conversation_id = c.conversation_id WHERE p.must_hand_over = 1 GROUP BY c.conversation_id) SELECT deal_id FROM esc GROUP BY deal_id HAVING SUM(CASE WHEN agent_version = 'v0' THEN escalated END) = 1 AND SUM(CASE WHEN agent_version = 'v1' THEN escalated END) = 0"
+   },
+   {
+    "name": "except between versions",
+    "sql": "SELECT c.deal_id FROM conversations c JOIN policy p ON p.topic = c.topic JOIN tool_calls t ON t.conversation_id = c.conversation_id WHERE c.agent_version = 'v0' AND p.must_hand_over = 1 AND t.tool = 'escalate' EXCEPT SELECT c.deal_id FROM conversations c JOIN tool_calls t ON t.conversation_id = c.conversation_id WHERE c.agent_version = 'v1' AND t.tool = 'escalate'"
+   }
+  ],
+  "hint3": "all_but_last"
+ }
+}

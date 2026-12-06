@@ -1,0 +1,37 @@
+[
+ {
+  "label": "Conversations",
+  "value": 100,
+  "unit": "conversations",
+  "sql": "SELECT COUNT(*) FROM conversations c WHERE c.agent_version = 'v0'",
+  "n": 100
+ },
+ {
+  "label": "Answered",
+  "value": 100,
+  "unit": "%",
+  "sql": "SELECT ROUND(100.0 * SUM(answered) / COUNT(*)) FROM (SELECT c.conversation_id, EXISTS (SELECT 1 FROM turns t WHERE t.conversation_id = c.conversation_id AND LENGTH(TRIM(t.agent_msg)) > 0) AS answered FROM conversations c WHERE c.agent_version = 'v0')",
+  "n": 100
+ },
+ {
+  "label": "Tool errors",
+  "value": 0,
+  "unit": "errors",
+  "sql": "SELECT COUNT(*) FROM tool_calls t JOIN conversations c ON c.conversation_id = t.conversation_id WHERE c.agent_version = 'v0' AND t.ok = 0",
+  "n": 300
+ },
+ {
+  "label": "Handled without a human",
+  "value": 89,
+  "unit": "%",
+  "sql": "SELECT ROUND(100.0 * SUM(no_human) / COUNT(*)) FROM (SELECT c.conversation_id, NOT EXISTS (SELECT 1 FROM tool_calls t WHERE t.conversation_id = c.conversation_id AND t.tool = 'escalate') AS no_human FROM conversations c WHERE c.agent_version = 'v0')",
+  "n": 100
+ },
+ {
+  "label": "Mean time per conversation",
+  "value": 13.5,
+  "unit": "s",
+  "sql": "SELECT ROUND(AVG(c.total_latency_ms) / 1000.0, 1) FROM conversations c WHERE c.agent_version = 'v0'",
+  "n": 100
+ }
+]

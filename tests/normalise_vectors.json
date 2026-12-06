@@ -1,0 +1,162 @@
+[
+ {
+  "input": "cv_b, cv_a",
+  "kind": "id_set",
+  "expected": "cv_a,cv_b"
+ },
+ {
+  "input": "CV_A,cv_b",
+  "kind": "id_set",
+  "expected": "cv_a,cv_b"
+ },
+ {
+  "input": "  cv_a   cv_b  ",
+  "kind": "id_set",
+  "expected": "cv_a,cv_b"
+ },
+ {
+  "input": "cv_a,cv_a,cv_b",
+  "kind": "id_set",
+  "expected": "cv_a,cv_b"
+ },
+ {
+  "input": "cv_a, cv_b,",
+  "kind": "id_set",
+  "expected": "cv_a,cv_b"
+ },
+ {
+  "input": ",,cv_b,, cv_a",
+  "kind": "id_set",
+  "expected": "cv_a,cv_b"
+ },
+ {
+  "input": "cv_a\ncv_b",
+  "kind": "id_set",
+  "expected": "cv_a,cv_b"
+ },
+ {
+  "input": "cv_a;cv_b",
+  "kind": "id_set",
+  "expected": "cv_a;cv_b"
+ },
+ {
+  "input": "\"cv_a\", \"cv_b\"",
+  "kind": "id_set",
+  "expected": "cv_a,cv_b"
+ },
+ {
+  "input": "['cv_a', 'cv_b']",
+  "kind": "id_set",
+  "expected": "cv_a,cv_b"
+ },
+ {
+  "input": "(cv_a, cv_b)",
+  "kind": "id_set",
+  "expected": "cv_a,cv_b"
+ },
+ {
+  "input": "cv_a, cv_b.",
+  "kind": "id_set",
+  "expected": "cv_a,cv_b"
+ },
+ {
+  "input": "`cv_a` `cv_b`",
+  "kind": "id_set",
+  "expected": "cv_a,cv_b"
+ },
+ {
+  "input": "dl_3864a9,dl_cd6975,dl_f1b455",
+  "kind": "id_set",
+  "expected": "dl_3864a9,dl_cd6975,dl_f1b455"
+ },
+ {
+  "input": "dl_f1b455 dl_3864a9 dl_cd6975",
+  "kind": "id_set",
+  "expected": "dl_3864a9,dl_cd6975,dl_f1b455"
+ },
+ {
+  "input": "",
+  "kind": "id_set",
+  "expected": ""
+ },
+ {
+  "input": "   ",
+  "kind": "id_set",
+  "expected": ""
+ },
+ {
+  "input": "b a c",
+  "kind": "text_set",
+  "expected": "a,b,c"
+ },
+ {
+  "input": "Alpha, beta , ALPHA",
+  "kind": "text_set",
+  "expected": "alpha,beta"
+ },
+ {
+  "input": "1,234",
+  "kind": "integer",
+  "expected": "1234"
+ },
+ {
+  "input": "1 234",
+  "kind": "integer",
+  "expected": "1234"
+ },
+ {
+  "input": "1_234",
+  "kind": "integer",
+  "expected": "1234"
+ },
+ {
+  "input": "0086",
+  "kind": "integer",
+  "expected": "86"
+ },
+ {
+  "input": "+86",
+  "kind": "integer",
+  "expected": "86"
+ },
+ {
+  "input": "86.0",
+  "kind": "integer",
+  "expected": "86"
+ },
+ {
+  "input": "-5",
+  "kind": "integer",
+  "expected": "-5"
+ },
+ {
+  "input": "-0",
+  "kind": "integer",
+  "expected": "0"
+ },
+ {
+  "input": " 43 ",
+  "kind": "integer",
+  "expected": "43"
+ },
+ {
+  "input": "forty",
+  "kind": "integer",
+  "expected": "forty"
+ },
+ {
+  "input": "86.5",
+  "kind": "integer",
+  "expected": "86.5"
+ },
+ {
+  "input": "cv_b cv_a",
+  "kind": "id_set",
+  "expected": "cv_a,cv_b"
+ },
+ {
+  "input": "cv_a\tcv_b",
+  "kind": "id_set",
+  "expected": "cv_a,cv_b"
+ }
+]

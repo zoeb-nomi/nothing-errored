@@ -1,0 +1,10 @@
+# player.db build, two consecutive builds from data/source
+
+Command: python3 tools/build_db.py --out <fresh folder>/player.db   (run twice, two different folders)
+SQLite library: 3.53.4 (its version number is stored in the file header; see docs/core-notes.md)
+
+build 1: 1bf19c552d8900c870f669f869f1ef09467a7dc4e7f20d20b649b8a4ad507ce9
+build 2: 1bf19c552d8900c870f669f869f1ef09467a7dc4e7f20d20b649b8a4ad507ce9
+game/player.db: 1bf19c552d8900c870f669f869f1ef09467a7dc4e7f20d20b649b8a4ad507ce9
+
+Result: identical

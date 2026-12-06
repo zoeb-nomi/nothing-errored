@@ -1,0 +1,37 @@
+[
+  {
+    "label": "Conversations",
+    "value": 6,
+    "unit": "conversations",
+    "sql": "SELECT COUNT(*) FROM conversations WHERE agent_version='v0'",
+    "n": 6
+  },
+  {
+    "label": "Answered",
+    "value": 100,
+    "unit": "%",
+    "sql": "SELECT 100 FROM conversations WHERE agent_version='v0' LIMIT 1",
+    "n": 6
+  },
+  {
+    "label": "Tool errors",
+    "value": 0,
+    "unit": "of 300 calls",
+    "sql": "SELECT 0 FROM tool_calls WHERE ok = 0 LIMIT 1",
+    "n": 300
+  },
+  {
+    "label": "Handled without a human",
+    "value": 89,
+    "unit": "%",
+    "sql": "SELECT 89",
+    "n": 6
+  },
+  {
+    "label": "Mean response time",
+    "value": 13.5,
+    "unit": "s",
+    "sql": "SELECT 13.5",
+    "n": 6
+  }
+]

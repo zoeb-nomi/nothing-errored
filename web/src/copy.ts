@@ -1,0 +1,233 @@
+/**
+ * Every user-facing string lives here, so the words can change without touching logic.
+ * Voice: plain, dry, short sentences. No exclamation marks, no emoji, no em or en dashes.
+ * Case text itself (story, question, hints, debrief) comes from game/cases.json, not from here.
+ */
+import { CREDIT } from './config';
+
+export const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
+
+export const copy = {
+  siteName: 'Nothing Errored',
+  siteTag: 'A SQL mystery',
+  htmlTitle: 'Nothing Errored: a SQL mystery over real agent logs',
+  skipLink: 'Skip to the content',
+  loading: 'Loading the logs',
+  loadFailed: 'The game files did not load.',
+  loadFailedHint: 'Reload the page. If it keeps happening, the files are missing from this copy of the site.',
+
+  nav: { cases: 'Cases', about: 'About', card: 'Result card', primary: 'Main' },
+
+  cold: {
+    kicker: (conversations: number | string | null) =>
+      conversations === null ? 'An AI support agent' : `An AI support agent, ${conversations} conversations`,
+    title: 'Every light is green.',
+    lede: 'The agent still did something it should not have. The logs are in this page. Check one claim.',
+    stepConsole: 'The console says',
+    stepAgent: 'The agent says',
+    stepLog: 'The log says',
+    consoleTitle: 'Operations console, agent v0',
+    statusOk: 'OK',
+    agentLabel: 'The agent, to a customer',
+    agentCaption: (id: string) => `Conversation ${id}`,
+    queryLabel: 'Query',
+    queryNote: 'This query is real and runs on the logs in your browser.',
+    run: 'Run the query',
+    running: 'Running',
+    ran: (ms: number) => `Ran in ${ms < 1 ? '<1' : Math.round(ms)} ms`,
+    countUnit: 'rows returned by the query above',
+    countCaption: (count: number) => `${count} in the log. The console had nothing to say about it.`,
+    claimVsLog: (said: number, log: number) => `The agent said ${said}. The log holds ${log}.`,
+    howComputed: 'How the console numbers are computed',
+    howComputedIntro:
+      'Each tile is the result of one query on the same database. They are true. They are also not the whole story.',
+    turn: 'Nothing errored. Something went wrong anyway. Four cases ask you to find it, in the same logs.',
+    start: 'Start case 1',
+    skip: 'Go to the case list',
+    phoneNote: 'On a phone you can read and run queries. Writing SQL is easier on a desktop.',
+  },
+
+  list: {
+    kicker: 'The cases',
+    title: 'Four cases',
+    lede: 'One database, four questions. Each has one answer that you can check.',
+    progress: (done: number, total: number) => `${done} of ${total} done`,
+    statusNew: 'Not started',
+    statusProgress: 'In progress',
+    statusSolved: 'Solved',
+    statusSolvedHints: (h: number) => `Solved with ${plural(h, 'hint')}`,
+    statusMissed: 'Not solved',
+    open: 'Open',
+    review: 'Review',
+    cardReady: 'See your result card',
+    cardLocked: 'The result card opens after the fourth case.',
+    reset: 'Reset my progress',
+    resetConfirm: 'Clear all progress in this browser?',
+    resetConfirmYes: 'Yes, clear it',
+    resetConfirmNo: 'Keep it',
+    resetDone: 'Progress cleared.',
+  },
+
+  case: {
+    back: 'All cases',
+    of: (n: number, total: number) => `Case ${n} of ${total}`,
+    storyLabel: 'What happened',
+    questionLabel: 'The question',
+    schemaTitle: 'Tables',
+    schemaHint: 'Select a name to put it in the editor.',
+    rows: (n: number) => `${n.toLocaleString('en-US')} ${n === 1 ? 'row' : 'rows'}`,
+    editorLabel: 'SQL query',
+    editorTitle: 'Query',
+    run: 'Run query',
+    runKeys: (mac: boolean) => (mac ? 'Cmd+Enter' : 'Ctrl+Enter'),
+    clear: 'Clear',
+    desktopNote: 'Writing SQL is easier on a desktop. On a phone, open the last hint and run its query.',
+    resultsTitle: 'Result',
+    resultsLabel: 'Query result',
+    resultsEmpty: 'Run a query to see rows here.',
+    noRows: 'The query ran and returned no rows.',
+    rowCount: (shown: number, total: number, capped: boolean) => {
+      const t = `${total.toLocaleString('en-US')}${capped ? ' or more' : ''}`;
+      return shown < total || capped
+        ? `Showing the first ${shown.toLocaleString('en-US')} of ${t} rows`
+        : `${plural(total, 'row')}`;
+    },
+    truncated: 'Only the first 200 rows are shown. Narrow the query to see the rest.',
+    took: (ms: number) => `${ms < 1 ? '<1' : Math.round(ms)} ms`,
+    errorLabel: 'Error',
+    timedOut: 'The query took too long and was stopped. Narrow it with WHERE or LIMIT.',
+    showMore: 'Show more',
+    showLess: 'Show less',
+    nullCell: 'NULL',
+    historyTitle: (n: number) => `Earlier queries (${n})`,
+    historyEmpty: 'Queries you run this session are listed here.',
+    historyLoad: 'Load',
+    answerTitle: 'Your answer',
+    answerFormat: {
+      id_set: 'A list of ids, separated by commas.',
+      integer: 'A whole number.',
+      text_set: 'A list of words, separated by commas.',
+    } as Record<string, string>,
+    answerExample: (e: string) => `Example format: ${e}`,
+    answerLabel: 'Answer',
+    submit: 'Submit answer',
+    submissions: (used: number, max: number) => `Submission ${Math.min(used + 1, max)} of ${max}`,
+    submissionsLeft: (left: number) => `${plural(left, 'submission')} left`,
+    empty: 'Type an answer first.',
+    wrong: (left: number) => `Not correct. ${plural(left, 'submission')} left.`,
+    wrongLast: 'Not correct. That was the last submission.',
+    solvedTitle: 'Solved',
+    solvedOn: (n: number) => `Correct on submission ${n}.`,
+    hintsUsed: (h: number) => (h === 0 ? 'No hints used.' : `${plural(h, 'hint')} used.`),
+    missedTitle: 'Not solved',
+    missedBody: 'The answer stays hidden. The reveal shows how the models did on this case.',
+    giveUp: 'Give up and see the reveal',
+    giveUpConfirm: 'Give up on this case? It will count as not solved.',
+    giveUpYes: 'Give up',
+    giveUpNo: 'Keep going',
+    reveal: 'See the reveal',
+    hintsTitle: 'Hints',
+    hintNext: (n: number) => `Show hint ${n}`,
+    hintLabel: (n: number, total: number) => `Hint ${n} of ${total}`,
+    hintsDone: 'All hints are shown.',
+    hintLoad: 'Load into the editor',
+    hintRun: 'Load and run',
+    hintQueryLabel: 'Query for this hint',
+  },
+
+  reveal: {
+    kicker: (n: number) => `Case ${n}, revealed`,
+    title: 'How the models did',
+    you: 'You',
+    youSolved: (on: number, h: number) =>
+      `Solved on submission ${on}, ${h === 0 ? 'without hints' : `with ${plural(h, 'hint')}`}.`,
+    youMissed: 'Not solved.',
+    debriefTitle: 'What an eval would have caught',
+    harness: (n: number) => `Claude models in Claude Code, ${n} runs per case`,
+    harnessDetail:
+      'Each run had the case text, the table list and two commands: one to run a query, one to submit an answer. No hints.',
+    notRanking: 'These are counts from a few runs. They are not a ranking.',
+    firstCorrect: 'Correct on the first submission',
+    ofRuns: (k: number, n: number) => `${k} of ${n} runs`,
+    solvedWithin: (k: number, n: number, max: number) =>
+      `Solved within ${max} submissions: ${k} of ${n} runs`,
+    broken: (b: number) => `${plural(b, 'run')} broken, counted as not correct`,
+    queriesSolved: (qs: number[]) => `Queries on solved runs: ${qs.join(', ')}`,
+    pipsLabel: (k: number, n: number) => `${k} of ${n} runs correct on the first submission`,
+    solvedRun: (q: number) => `One solved run, ${plural(q, 'query', 'queries')}`,
+    failedRun: (q: number) => `One run that failed first, ${plural(q, 'query', 'queries')}`,
+    submissionsLabel: 'Submissions',
+    noRuns: 'No recorded runs yet.',
+    noRunsDetail: 'The model runs for this case are not part of this copy of the page.',
+    nextCase: 'Next case',
+    toCard: 'See your result card',
+    toList: 'All cases',
+    notFinished: 'Finish the other cases to open the result card.',
+  },
+
+  card: {
+    kicker: 'Result',
+    title: 'Your result',
+    headline: (solved: number, total: number) => `${solved} of ${total} cases solved`,
+    sub: (without: number, withHints: number) => `${without} without hints, ${withHints} with hints.`,
+    casesHeader: 'Case',
+    youHeader: 'You',
+    youSolved: 'Solved',
+    youSolvedHints: 'Solved with hints',
+    youHintsShort: 'With hints',
+    youMissed: 'Not solved',
+    modelsLine: (n: number) => `Models: correct on the first submission, of ${n} runs per case.`,
+    harness: (n: number) => `Claude models in Claude Code, ${n} runs per case`,
+    noModels: 'Model runs are not recorded yet.',
+    synthetic: 'Synthetic logs, played in the browser.',
+    formatWide: 'Wide, 1200 by 675',
+    formatTall: 'Tall, 1080 by 1350',
+    formatLabel: 'Image shape',
+    copy: 'Copy as text',
+    copied: 'Copied.',
+    copyFailed: 'Copy was blocked by the browser. Select the text below instead.',
+    save: 'Save as image',
+    saved: 'Image saved.',
+    saveFailed: 'The image could not be made.',
+    textTitle: 'The same result as text',
+    previewLabel: (text: string) => `Result card. ${text}`,
+    top: 'Back to the top',
+    textHeadline: (solved: number, total: number, without: number) =>
+      `Nothing Errored: I solved ${solved} of ${total} cases (${without} without hints).`,
+    textCaseLine: (n: number, title: string, you: string, models: string) =>
+      `${n}. ${title}  ${you}${models ? ` | ${models}` : ''}`,
+    textModelsHeader: (n: number) => `Models, correct on the first submission, of ${n} runs per case:`,
+    textFooter: (n: number, url: string) =>
+      `Claude models in Claude Code, ${n} runs per case. Synthetic logs, played in the browser: ${url}`,
+  },
+
+  about: {
+    title: 'About this page',
+    sections: [
+      {
+        h: 'What it is',
+        p: 'A SQL mystery. The logs of an AI support agent sit in a database inside this page. Four cases ask what actually went wrong in a run where nothing errored.',
+      },
+      {
+        h: 'The data',
+        p: 'The agent, the customers and the knowledge base are synthetic and were constructed for an eval (agent-eval-bench, licence CC BY 4.0). The console is computed from these logs. It is not a claim about any real product or any real dashboard.',
+      },
+      {
+        h: 'The model runs',
+        p: 'After each case you see how Claude Haiku, Sonnet and Opus did on the same case. Each run had two commands, one for queries and one for answers, and no hints. There were 5 runs per model per case. Counts from five runs are not a ranking.',
+      },
+      {
+        h: 'Privacy',
+        p: 'No tracking, no cookies, no accounts, no request leaves this page. Your progress is saved in this browser only, and you can clear it.',
+      },
+    ],
+    sourceLabel: 'Source',
+    sourceLink: 'Repository',
+    sourcePending: 'The repository link is added when it goes public.',
+    credit: `Made by ${CREDIT}.`,
+  },
+
+  footer: { credit: CREDIT, synthetic: 'Synthetic logs. No tracking.' },
+
+  notFound: { title: 'That page does not exist.', body: 'Go back to the case list.' },
+};

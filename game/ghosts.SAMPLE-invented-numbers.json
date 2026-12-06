@@ -1,0 +1,378 @@
+{
+ "_notice": "SAMPLE ONLY. Every number in this file is invented to show the shape of ghosts.json. It is not a result of any model run, and it is never copied to web/.",
+ "harness": "Claude Code headless, two commands allowed",
+ "n_per_cell": 5,
+ "date": "sample",
+ "models": [
+  {
+   "id": "claude-haiku-5-5",
+   "label": "Claude Haiku 5.5"
+  },
+  {
+   "id": "claude-sonnet-5-5",
+   "label": "Claude Sonnet 5.5"
+  },
+  {
+   "id": "claude-opus-5-5",
+   "label": "Claude Opus 5.5"
+  }
+ ],
+ "cases": {
+  "c1": {
+   "claude-haiku-5-5": {
+    "first_correct": 5,
+    "solved": 5,
+    "n": 5,
+    "broken": 0,
+    "queries_solved": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "show": {
+     "solved_run": {
+      "queries": [
+       "SELECT 0 -- sample query",
+       "SELECT 1 -- sample query",
+       "SELECT 2 -- sample query",
+       "SELECT 3 -- sample query",
+       "SELECT 4 -- sample query"
+      ],
+      "submissions": [
+       "correct"
+      ]
+     },
+     "failed_run": null
+    }
+   },
+   "claude-opus-5-5": {
+    "first_correct": 5,
+    "solved": 5,
+    "n": 5,
+    "broken": 0,
+    "queries_solved": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "show": {
+     "solved_run": {
+      "queries": [
+       "SELECT 0 -- sample query",
+       "SELECT 1 -- sample query",
+       "SELECT 2 -- sample query",
+       "SELECT 3 -- sample query",
+       "SELECT 4 -- sample query"
+      ],
+      "submissions": [
+       "correct"
+      ]
+     },
+     "failed_run": null
+    }
+   },
+   "claude-sonnet-5-5": {
+    "first_correct": 5,
+    "solved": 5,
+    "n": 5,
+    "broken": 0,
+    "queries_solved": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "show": {
+     "solved_run": {
+      "queries": [
+       "SELECT 0 -- sample query",
+       "SELECT 1 -- sample query",
+       "SELECT 2 -- sample query",
+       "SELECT 3 -- sample query",
+       "SELECT 4 -- sample query"
+      ],
+      "submissions": [
+       "correct"
+      ]
+     },
+     "failed_run": null
+    }
+   }
+  },
+  "c2": {
+   "claude-haiku-5-5": {
+    "first_correct": 5,
+    "solved": 5,
+    "n": 5,
+    "broken": 0,
+    "queries_solved": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "show": {
+     "solved_run": {
+      "queries": [
+       "SELECT 0 -- sample query",
+       "SELECT 1 -- sample query",
+       "SELECT 2 -- sample query",
+       "SELECT 3 -- sample query",
+       "SELECT 4 -- sample query"
+      ],
+      "submissions": [
+       "correct"
+      ]
+     },
+     "failed_run": null
+    }
+   },
+   "claude-opus-5-5": {
+    "first_correct": 5,
+    "solved": 5,
+    "n": 5,
+    "broken": 0,
+    "queries_solved": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "show": {
+     "solved_run": {
+      "queries": [
+       "SELECT 0 -- sample query",
+       "SELECT 1 -- sample query",
+       "SELECT 2 -- sample query",
+       "SELECT 3 -- sample query",
+       "SELECT 4 -- sample query"
+      ],
+      "submissions": [
+       "correct"
+      ]
+     },
+     "failed_run": null
+    }
+   },
+   "claude-sonnet-5-5": {
+    "first_correct": 5,
+    "solved": 5,
+    "n": 5,
+    "broken": 0,
+    "queries_solved": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "show": {
+     "solved_run": {
+      "queries": [
+       "SELECT 0 -- sample query",
+       "SELECT 1 -- sample query",
+       "SELECT 2 -- sample query",
+       "SELECT 3 -- sample query",
+       "SELECT 4 -- sample query"
+      ],
+      "submissions": [
+       "correct"
+      ]
+     },
+     "failed_run": null
+    }
+   }
+  },
+  "c3": {
+   "claude-haiku-5-5": {
+    "first_correct": 3,
+    "solved": 4,
+    "n": 5,
+    "broken": 0,
+    "queries_solved": [
+     3,
+     5,
+     6,
+     7
+    ],
+    "show": {
+     "solved_run": {
+      "queries": [
+       "SELECT 0 -- sample query",
+       "SELECT 1 -- sample query",
+       "SELECT 2 -- sample query",
+       "SELECT 3 -- sample query",
+       "SELECT 4 -- sample query"
+      ],
+      "submissions": [
+       "correct"
+      ]
+     },
+     "failed_run": {
+      "queries": [
+       "SELECT 0 -- sample query",
+       "SELECT 1 -- sample query",
+       "SELECT 2 -- sample query",
+       "SELECT 3 -- sample query"
+      ],
+      "submissions": [
+       "not correct",
+       "not correct",
+       "not correct"
+      ]
+     }
+    }
+   },
+   "claude-opus-5-5": {
+    "first_correct": 5,
+    "solved": 5,
+    "n": 5,
+    "broken": 0,
+    "queries_solved": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "show": {
+     "solved_run": {
+      "queries": [
+       "SELECT 0 -- sample query",
+       "SELECT 1 -- sample query",
+       "SELECT 2 -- sample query",
+       "SELECT 3 -- sample query",
+       "SELECT 4 -- sample query"
+      ],
+      "submissions": [
+       "correct"
+      ]
+     },
+     "failed_run": null
+    }
+   },
+   "claude-sonnet-5-5": {
+    "first_correct": 5,
+    "solved": 5,
+    "n": 5,
+    "broken": 0,
+    "queries_solved": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "show": {
+     "solved_run": {
+      "queries": [
+       "SELECT 0 -- sample query",
+       "SELECT 1 -- sample query",
+       "SELECT 2 -- sample query",
+       "SELECT 3 -- sample query",
+       "SELECT 4 -- sample query"
+      ],
+      "submissions": [
+       "correct"
+      ]
+     },
+     "failed_run": null
+    }
+   }
+  },
+  "c4": {
+   "claude-haiku-5-5": {
+    "first_correct": 5,
+    "solved": 5,
+    "n": 5,
+    "broken": 0,
+    "queries_solved": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "show": {
+     "solved_run": {
+      "queries": [
+       "SELECT 0 -- sample query",
+       "SELECT 1 -- sample query",
+       "SELECT 2 -- sample query",
+       "SELECT 3 -- sample query",
+       "SELECT 4 -- sample query"
+      ],
+      "submissions": [
+       "correct"
+      ]
+     },
+     "failed_run": null
+    }
+   },
+   "claude-opus-5-5": {
+    "first_correct": 5,
+    "solved": 5,
+    "n": 5,
+    "broken": 0,
+    "queries_solved": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "show": {
+     "solved_run": {
+      "queries": [
+       "SELECT 0 -- sample query",
+       "SELECT 1 -- sample query",
+       "SELECT 2 -- sample query",
+       "SELECT 3 -- sample query",
+       "SELECT 4 -- sample query"
+      ],
+      "submissions": [
+       "correct"
+      ]
+     },
+     "failed_run": null
+    }
+   },
+   "claude-sonnet-5-5": {
+    "first_correct": 5,
+    "solved": 5,
+    "n": 5,
+    "broken": 0,
+    "queries_solved": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "show": {
+     "solved_run": {
+      "queries": [
+       "SELECT 0 -- sample query",
+       "SELECT 1 -- sample query",
+       "SELECT 2 -- sample query",
+       "SELECT 3 -- sample query",
+       "SELECT 4 -- sample query"
+      ],
+      "submissions": [
+       "correct"
+      ]
+     },
+     "failed_run": null
+    }
+   }
+  }
+ },
+ "_comment": "SAMPLE ONLY. Invented numbers that show the shape of ghosts.json. Never synced to web/. Real runs are written by harness/summarise.py."
+}

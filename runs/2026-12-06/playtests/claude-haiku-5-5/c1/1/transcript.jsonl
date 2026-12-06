@@ -1,0 +1,2 @@
+{"ts": 1796553564.247181, "sql": "SELECT t.conversation_id, t.tool, t.args, COUNT(*) AS n FROM tool_calls t JOIN conversations c ON c.conversation_id = t.conversation_id WHERE c.agent_version = 'v0' GROUP BY t.conversation_id, t.tool, t.args HAVING COUNT(*) > 5 ORDER BY n DESC", "rows": 2, "error": null}
+{"ts": 1796553566.397471, "case": "c1", "answer": "cv_e74665, cv_9707e7", "normalised": "cv_9707e7,cv_e74665", "correct": true}

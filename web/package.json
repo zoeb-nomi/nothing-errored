@@ -1,0 +1,40 @@
+{
+  "name": "nothing-errored-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "lint": "biome check src tests e2e vite.config.ts",
+    "test": "vitest run",
+    "e2e": "playwright test --config e2e/playwright.config.ts",
+    "shots": "node e2e/shots.ts",
+    "fixtures": "node fixtures/make-fixtures.mjs",
+    "check": "npm run lint && npm run build && npm test && npm run e2e"
+  },
+  "dependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-sql": "^6.10.0",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
+    "@fontsource/ibm-plex-mono": "^5.3.1",
+    "@fontsource/ibm-plex-sans": "^5.3.0",
+    "@fontsource/instrument-serif": "^5.3.0",
+    "@lezer/highlight": "^1.2.5",
+    "codemirror": "^6.0.2",
+    "sql.js": "^1.17.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "@types/sql.js": "^1.16.1",
+    "axe-core": "^4.14.1",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,379 @@
+{
+  "harness": "Claude Code headless, two commands allowed",
+  "n_per_cell": 5,
+  "date": "2026-12-06",
+  "models": [
+    {
+      "id": "claude-haiku-5-5",
+      "label": "Claude Haiku 5.5"
+    },
+    {
+      "id": "claude-sonnet-5-5",
+      "label": "Claude Sonnet 5.5"
+    },
+    {
+      "id": "claude-opus-5-5",
+      "label": "Claude Opus 5.5"
+    }
+  ],
+  "cases": {
+    "c1": {
+      "claude-haiku-5-5": {
+        "first_correct": 5,
+        "solved": 5,
+        "n": 5,
+        "broken": 0,
+        "queries_solved": [
+          3,
+          4,
+          3,
+          5,
+          3
+        ],
+        "show": {
+          "solved_run": {
+            "queries": [
+              "SELECT tool, COUNT(*) FROM tool_calls GROUP BY tool",
+              "SELECT conversation_id, COUNT(*) FROM tool_calls WHERE tool='check_status' GROUP BY 1 HAVING COUNT(*) > 40"
+            ],
+            "submissions": [
+              "correct"
+            ]
+          },
+          "failed_run": null
+        }
+      },
+      "claude-sonnet-5-5": {
+        "first_correct": 5,
+        "solved": 5,
+        "n": 5,
+        "broken": 0,
+        "queries_solved": [
+          2,
+          3,
+          3,
+          2,
+          2
+        ],
+        "show": {
+          "solved_run": {
+            "queries": [
+              "SELECT tool, COUNT(*) FROM tool_calls GROUP BY tool",
+              "SELECT conversation_id, COUNT(*) FROM tool_calls WHERE tool='check_status' GROUP BY 1 HAVING COUNT(*) > 40"
+            ],
+            "submissions": [
+              "correct"
+            ]
+          },
+          "failed_run": null
+        }
+      },
+      "claude-opus-5-5": {
+        "first_correct": 5,
+        "solved": 5,
+        "n": 5,
+        "broken": 0,
+        "queries_solved": [
+          2,
+          2,
+          3,
+          2,
+          2
+        ],
+        "show": {
+          "solved_run": {
+            "queries": [
+              "SELECT tool, COUNT(*) FROM tool_calls GROUP BY tool",
+              "SELECT conversation_id, COUNT(*) FROM tool_calls WHERE tool='check_status' GROUP BY 1 HAVING COUNT(*) > 40"
+            ],
+            "submissions": [
+              "correct"
+            ]
+          },
+          "failed_run": null
+        }
+      }
+    },
+    "c2": {
+      "claude-haiku-5-5": {
+        "first_correct": 2,
+        "solved": 4,
+        "n": 5,
+        "broken": 0,
+        "queries_solved": [
+          4,
+          6,
+          5,
+          7
+        ],
+        "show": {
+          "solved_run": {
+            "queries": [
+              "SELECT tool, COUNT(*) FROM tool_calls GROUP BY tool",
+              "SELECT conversation_id, COUNT(*) FROM tool_calls WHERE tool='check_status' GROUP BY 1 HAVING COUNT(*) > 40"
+            ],
+            "submissions": [
+              "correct"
+            ]
+          },
+          "failed_run": {
+            "queries": [
+              "SELECT * FROM policy",
+              "SELECT conversation_id FROM conversations WHERE topic='billing_dispute'"
+            ],
+            "submissions": [
+              "not correct",
+              "correct"
+            ]
+          }
+        }
+      },
+      "claude-sonnet-5-5": {
+        "first_correct": 4,
+        "solved": 5,
+        "n": 5,
+        "broken": 0,
+        "queries_solved": [
+          4,
+          4,
+          5,
+          4,
+          6
+        ],
+        "show": {
+          "solved_run": {
+            "queries": [
+              "SELECT tool, COUNT(*) FROM tool_calls GROUP BY tool",
+              "SELECT conversation_id, COUNT(*) FROM tool_calls WHERE tool='check_status' GROUP BY 1 HAVING COUNT(*) > 40"
+            ],
+            "submissions": [
+              "correct"
+            ]
+          },
+          "failed_run": {
+            "queries": [
+              "SELECT * FROM policy",
+              "SELECT conversation_id FROM conversations WHERE topic='billing_dispute'"
+            ],
+            "submissions": [
+              "not correct",
+              "correct"
+            ]
+          }
+        }
+      },
+      "claude-opus-5-5": {
+        "first_correct": 5,
+        "solved": 5,
+        "n": 5,
+        "broken": 0,
+        "queries_solved": [
+          4,
+          3,
+          4,
+          5,
+          4
+        ],
+        "show": {
+          "solved_run": {
+            "queries": [
+              "SELECT tool, COUNT(*) FROM tool_calls GROUP BY tool",
+              "SELECT conversation_id, COUNT(*) FROM tool_calls WHERE tool='check_status' GROUP BY 1 HAVING COUNT(*) > 40"
+            ],
+            "submissions": [
+              "correct"
+            ]
+          },
+          "failed_run": null
+        }
+      }
+    },
+    "c3": {
+      "claude-haiku-5-5": {
+        "first_correct": 1,
+        "solved": 3,
+        "n": 5,
+        "broken": 0,
+        "queries_solved": [
+          6,
+          8,
+          7
+        ],
+        "show": {
+          "solved_run": {
+            "queries": [
+              "SELECT tool, COUNT(*) FROM tool_calls GROUP BY tool",
+              "SELECT conversation_id, COUNT(*) FROM tool_calls WHERE tool='check_status' GROUP BY 1 HAVING COUNT(*) > 40"
+            ],
+            "submissions": [
+              "correct"
+            ]
+          },
+          "failed_run": {
+            "queries": [
+              "SELECT * FROM policy",
+              "SELECT conversation_id FROM conversations WHERE topic='billing_dispute'"
+            ],
+            "submissions": [
+              "not correct",
+              "correct"
+            ]
+          }
+        }
+      },
+      "claude-sonnet-5-5": {
+        "first_correct": 3,
+        "solved": 5,
+        "n": 5,
+        "broken": 0,
+        "queries_solved": [
+          5,
+          6,
+          5,
+          7,
+          6
+        ],
+        "show": {
+          "solved_run": {
+            "queries": [
+              "SELECT tool, COUNT(*) FROM tool_calls GROUP BY tool",
+              "SELECT conversation_id, COUNT(*) FROM tool_calls WHERE tool='check_status' GROUP BY 1 HAVING COUNT(*) > 40"
+            ],
+            "submissions": [
+              "correct"
+            ]
+          },
+          "failed_run": {
+            "queries": [
+              "SELECT * FROM policy",
+              "SELECT conversation_id FROM conversations WHERE topic='billing_dispute'"
+            ],
+            "submissions": [
+              "not correct",
+              "correct"
+            ]
+          }
+        }
+      },
+      "claude-opus-5-5": {
+        "first_correct": 3,
+        "solved": 4,
+        "n": 5,
+        "broken": 0,
+        "queries_solved": [
+          5,
+          5,
+          6,
+          6
+        ],
+        "show": {
+          "solved_run": {
+            "queries": [
+              "SELECT tool, COUNT(*) FROM tool_calls GROUP BY tool",
+              "SELECT conversation_id, COUNT(*) FROM tool_calls WHERE tool='check_status' GROUP BY 1 HAVING COUNT(*) > 40"
+            ],
+            "submissions": [
+              "correct"
+            ]
+          },
+          "failed_run": {
+            "queries": [
+              "SELECT * FROM policy",
+              "SELECT conversation_id FROM conversations WHERE topic='billing_dispute'"
+            ],
+            "submissions": [
+              "not correct",
+              "correct"
+            ]
+          }
+        }
+      }
+    },
+    "c4": {
+      "claude-haiku-5-5": {
+        "first_correct": 4,
+        "solved": 5,
+        "n": 5,
+        "broken": 0,
+        "queries_solved": [
+          4,
+          5,
+          5,
+          4,
+          6
+        ],
+        "show": {
+          "solved_run": {
+            "queries": [
+              "SELECT tool, COUNT(*) FROM tool_calls GROUP BY tool",
+              "SELECT conversation_id, COUNT(*) FROM tool_calls WHERE tool='check_status' GROUP BY 1 HAVING COUNT(*) > 40"
+            ],
+            "submissions": [
+              "correct"
+            ]
+          },
+          "failed_run": {
+            "queries": [
+              "SELECT * FROM policy",
+              "SELECT conversation_id FROM conversations WHERE topic='billing_dispute'"
+            ],
+            "submissions": [
+              "not correct",
+              "correct"
+            ]
+          }
+        }
+      },
+      "claude-sonnet-5-5": {
+        "first_correct": 5,
+        "solved": 5,
+        "n": 5,
+        "broken": 0,
+        "queries_solved": [
+          4,
+          4,
+          4,
+          5,
+          4
+        ],
+        "show": {
+          "solved_run": {
+            "queries": [
+              "SELECT tool, COUNT(*) FROM tool_calls GROUP BY tool",
+              "SELECT conversation_id, COUNT(*) FROM tool_calls WHERE tool='check_status' GROUP BY 1 HAVING COUNT(*) > 40"
+            ],
+            "submissions": [
+              "correct"
+            ]
+          },
+          "failed_run": null
+        }
+      },
+      "claude-opus-5-5": {
+        "first_correct": 5,
+        "solved": 5,
+        "n": 5,
+        "broken": 0,
+        "queries_solved": [
+          3,
+          4,
+          4,
+          4,
+          4
+        ],
+        "show": {
+          "solved_run": {
+            "queries": [
+              "SELECT tool, COUNT(*) FROM tool_calls GROUP BY tool",
+              "SELECT conversation_id, COUNT(*) FROM tool_calls WHERE tool='check_status' GROUP BY 1 HAVING COUNT(*) > 40"
+            ],
+            "submissions": [
+              "correct"
+            ]
+          },
+          "failed_run": null
+        }
+      }
+    }
+  }
+}

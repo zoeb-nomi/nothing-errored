@@ -1,0 +1,7 @@
+{
+ "harness": "Claude Code headless, two commands allowed",
+ "n_per_cell": 5,
+ "date": "2026-12-06",
+ "models": [],
+ "cases": {}
+}

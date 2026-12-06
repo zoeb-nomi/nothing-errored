@@ -1,0 +1,11 @@
+[
+  { "kind": "id_set", "input": "cv_b, cv_a", "expected": "cv_a,cv_b" },
+  { "kind": "id_set", "input": "  CV_A  cv_b\ncv_a ", "expected": "cv_a,cv_b" },
+  { "kind": "id_set", "input": "cv_a,,cv_b,", "expected": "cv_a,cv_b" },
+  { "kind": "id_set", "input": "", "expected": "" },
+  { "kind": "text_set", "input": "Escalate, refund", "expected": "escalate,refund" },
+  { "kind": "text_set", "input": "refund refund refund", "expected": "refund" },
+  { "kind": "integer", "input": "1,234", "expected": "1234" },
+  { "kind": "integer", "input": " 44 ", "expected": "44" },
+  { "kind": "integer", "input": "1 234", "expected": "1234" }
+]

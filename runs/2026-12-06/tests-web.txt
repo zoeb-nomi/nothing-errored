@@ -1,0 +1,83 @@
+Sun Dec  6 16:28:44 IST 2026
+
+> nothing-errored-web@0.1.0 check
+> npm run lint && npm run build && npm test && npm run e2e
+
+
+> nothing-errored-web@0.1.0 lint
+> biome check src tests e2e vite.config.ts
+
+Checked 31 files in 57ms. No fixes applied.
+
+> nothing-errored-web@0.1.0 build
+> tsc --noEmit && vite build
+
+vite v8.4.1 building client environment for production...
+transforming...
+✓ 35 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                       1.44 kB │ gzip:   0.74 kB
+dist/assets/dbworker-Cqq0d-5Y.js     58.47 kB
+dist/assets/sql-wasm-Bu87Kycj.wasm  688.28 kB │ gzip: 340.69 kB
+dist/assets/index-IWVZEcrw.css       21.82 kB │ gzip:   5.39 kB
+dist/assets/index-CK3HlkMs.js       407.33 kB │ gzip: 135.08 kB
+
+✓ built in 147ms
+
+> nothing-errored-web@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.2 <project>/web
+
+
+ Test Files  5 passed (5)
+      Tests  64 passed (64)
+   Start at  16:28:46
+   Duration  248ms (import 53%, transform 19%, tests 17%, worker 10%)
+
+
+> nothing-errored-web@0.1.0 e2e
+> playwright test --config e2e/playwright.config.ts
+
+
+Running 22 tests using 1 worker
+
+axe cold open: 0 violations, 0 serious or critical
+axe cold open after run: 0 violations, 0 serious or critical
+  ✓   1 [desktop-1440x900] › e2e/play.spec.ts:69:1 › cold open: console tiles, run, count, start case 1 (2.5s)
+axe case view: 0 violations, 0 serious or critical
+axe reveal: 0 violations, 0 serious or critical
+  ✓   2 [desktop-1440x900] › e2e/play.spec.ts:85:1 › case 1: hints, run the last hint, submit the answer, reveal, reload keeps progress (865ms)
+  ✓   3 [desktop-1440x900] › e2e/play.spec.ts:130:1 › three wrong submissions end the case, the answer stays hidden, the reveal opens (379ms)
+  ✓   4 [desktop-1440x900] › e2e/play.spec.ts:139:1 › reveal handles a file with no recorded runs (346ms)
+  ✓   5 [desktop-1440x900] › e2e/play.spec.ts:151:1 › the reveal and the card cannot be typed into early (218ms)
+axe result card: 0 violations, 0 serious or critical
+  ✓   6 [desktop-1440x900] › e2e/play.spec.ts:159:1 › play all four cases, then the result card: text, image, reset (841ms)
+  ✓   7 [desktop-1440x900] › e2e/play.spec.ts:198:1 › keyboard: skip link, tab order reaches Run, Cmd or Ctrl+Enter runs (326ms)
+  ✓   8 [desktop-1440x900] › e2e/play.spec.ts:210:1 › no horizontal overflow and no text under 11px (234ms)
+time to first query result: 204 ms
+  ✓   9 [desktop-1440x900] › e2e/play.spec.ts:235:1 › the cold open is interactive quickly (time from navigation to ready, interception, no network) (260ms)
+  ✓  10 [desktop-1440x900] › e2e/play.spec.ts:248:1 › phone cold open: four tiles in two columns, quote on the first screen, Run within 1.3 screens (205ms)
+  ✓  11 [desktop-1440x900] › e2e/play.spec.ts:275:1 › desktop cold open keeps all tiles visible (193ms)
+axe cold open: 0 violations, 0 serious or critical
+axe cold open after run: 0 violations, 0 serious or critical
+  ✓  12 [phone-390x844] › e2e/play.spec.ts:69:1 › cold open: console tiles, run, count, start case 1 (736ms)
+axe case view: 0 violations, 0 serious or critical
+axe reveal: 0 violations, 0 serious or critical
+  ✓  13 [phone-390x844] › e2e/play.spec.ts:85:1 › case 1: hints, run the last hint, submit the answer, reveal, reload keeps progress (911ms)
+  ✓  14 [phone-390x844] › e2e/play.spec.ts:130:1 › three wrong submissions end the case, the answer stays hidden, the reveal opens (384ms)
+  ✓  15 [phone-390x844] › e2e/play.spec.ts:139:1 › reveal handles a file with no recorded runs (346ms)
+  ✓  16 [phone-390x844] › e2e/play.spec.ts:151:1 › the reveal and the card cannot be typed into early (221ms)
+axe result card: 0 violations, 0 serious or critical
+  ✓  17 [phone-390x844] › e2e/play.spec.ts:159:1 › play all four cases, then the result card: text, image, reset (823ms)
+  -  18 [phone-390x844] › e2e/play.spec.ts:198:1 › keyboard: skip link, tab order reaches Run, Cmd or Ctrl+Enter runs
+  ✓  19 [phone-390x844] › e2e/play.spec.ts:210:1 › no horizontal overflow and no text under 11px (225ms)
+time to first query result: 204 ms
+  ✓  20 [phone-390x844] › e2e/play.spec.ts:235:1 › the cold open is interactive quickly (time from navigation to ready, interception, no network) (261ms)
+  ✓  21 [phone-390x844] › e2e/play.spec.ts:248:1 › phone cold open: four tiles in two columns, quote on the first screen, Run within 1.3 screens (201ms)
+  ✓  22 [phone-390x844] › e2e/play.spec.ts:275:1 › desktop cold open keeps all tiles visible (200ms)
+
+  1 skipped
+  21 passed (12.5s)
