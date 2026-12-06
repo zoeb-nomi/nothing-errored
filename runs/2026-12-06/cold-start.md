@@ -1,7 +1,7 @@
 # Cold-start test
 
 Date: Sun Dec 6 18:00:58 IST 2026 (start) to about 18:11 IST (end).
-Tested: a fresh clone of the repository as it stood at the start time above. That commit was later folded into the commit that added this file; after this test the README changed only where the stumbles below asked for it.
+Tested: a fresh clone of the repository as it stood at the start time above. That commit was later folded into the commit that added this file. The README was edited after this test in several places: the stumbles below, the wording about the predictions and about run times, and a rewrite of its opening. Do not read this file's description of the README as current.
 Note for a reader: the README was edited after this test (the stumbles below, and the wording about the predictions and about run times). Where this file quotes the README it quotes the earlier text. The test counts are those of that day's commit; the suites have grown since.
 Method: fresh clone at `<clone>`, read only README.md (and, once it named them, `runs/2026-12-06/claims.md` and the two SUMMARY.md files, by grep for ids and tables, after the build). No source, tests, test config, package.json or scripts were opened. Browser driving used a Playwright script written for this test in `<tmp>`.
 

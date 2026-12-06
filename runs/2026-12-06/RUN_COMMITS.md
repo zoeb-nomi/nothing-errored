@@ -1,7 +1,7 @@
 # Which code each measurement ran from
 
-First measurement (60 runs, four cases): commit 603c515, tag cases-frozen.
-Open audit (15 runs, no case given): commit 0d6649d, tag audit-preregistered.
+First measurement (60 runs, four cases): the commit tagged cases-frozen.
+Open audit (15 runs, no case given): the commit tagged audit-preregistered.
 
 Changes between the two, from `git diff --stat cases-frozen audit-preregistered -- harness/`: `harness/q.py`, `harness/submit.py`, `harness/run_models.py`, `harness/summarise.py` and `harness/README.md`. In short:
 - `q.py` and `submit.py` take an exclusive file lock around read, count and append, so parallel calls cannot pass the query or submission limit.

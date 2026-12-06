@@ -33,8 +33,8 @@ def test_every_recorded_submission_regrades_to_what_was_recorded():
 
 def test_summaries_name_the_commit_each_measurement_ran_from():
     commits = (ROOT / "runs" / "2026-12-06" / "RUN_COMMITS.md").read_text(encoding="utf-8")
-    assert "603c515" in commits and "cases-frozen" in commits and "0d6649d" in commits and "audit-preregistered" in commits
+    assert "the commit tagged cases-frozen" in commits and "the commit tagged audit-preregistered" in commits
     first = (ROOT / "runs" / "2026-12-06" / "models" / "SUMMARY.md").read_text(encoding="utf-8")
     audit = (ROOT / "runs" / "2026-12-06" / "audit" / "SUMMARY.md").read_text(encoding="utf-8")
-    assert "commit 603c515" in first and "commit 0d6649d" in audit
+    assert "the commit tagged cases-frozen" in first and "the commit tagged audit-preregistered" in audit
     assert "RUN_COMMITS.md" in first and "RUN_COMMITS.md" in audit

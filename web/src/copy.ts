@@ -248,7 +248,7 @@ export const copy = {
       `${harness}.`,
     ],
     predicted:
-      'Before these runs, the author predicted in writing that the models would miss the quiet failures.',
+      'Before these runs it was predicted in writing that most runs would miss the missed hand-overs and the requests the fix broke.',
     predictedFile: 'PREREGISTRATION.md',
     predictedLinkLead: 'The prediction and the design are in',
     predictedNoLink:

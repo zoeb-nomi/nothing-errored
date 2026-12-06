@@ -11,7 +11,7 @@ Nothing Errored is a SQL mystery you play in the browser: that console, the logs
 Then see what three Claude models did with the same logs:
 
 - Given the logs and no case, 15 of 15 runs submitted at least one id from each of the four kinds of failure. One model's median run took 19.2 seconds and 5 queries.
-- Predictions were written down before each measurement, and they expected the models to miss the quiet failures. Five of the nine predictions were wrong. The models did not miss them. None of the console's five numbers could have shown them.
+- Predictions were written down before each measurement. Five of the nine were wrong, and all five said a model would miss something. In every run each model flagged every kind of failure with at least one id. Not every id was found: all six missed hand-overs were submitted in 12 of 15 runs. None of the console's five numbers singles out any of them.
 - The logs are synthetic, there are five runs per model, and the database's own column names hint at the answers. The limits are below, next to the numbers.
 
 ## What it is
@@ -49,7 +49,7 @@ Source: `runs/2026-12-06/audit/SUMMARY.md`.
 
 Counts and times from five runs per model. Not a ranking. Source: the "Timing and effort" table in `runs/2026-12-06/audit/SUMMARY.md`. The slowest of the 15 runs took 77 seconds.
 
-The prediction, in `PREREGISTRATION.md`, was that the models would find the loud failures (a loop, a strange ticket) and miss the quiet ones: the missed hand-overs in at most 7 of 15 runs, the requests the fix broke in at most 3 of 15. Both came out 15 of 15.
+The prediction, in `PREREGISTRATION.md`, was that the models would find the loud failures (the loops) and miss the quiet ones: the missed hand-overs in at most 7 of 15 runs, the requests the fix broke in at most 3 of 15. Both came out 15 of 15.
 
 What the runs show: each of these three models, given these logs and a short instruction to look for problems, submitted ids from all four kinds in every run, with median run times between 19 and 58 seconds. How I read it, which the runs do not test: this console was green because it was never built to ask these questions, not because the questions are hard.
 
