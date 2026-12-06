@@ -5,15 +5,37 @@
  */
 import { CREDIT } from './config';
 
+const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+export const numberWord = (n: number): string => WORDS[n] ?? String(n);
+export const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+const ORDINALS = [
+  'zeroth',
+  'first',
+  'second',
+  'third',
+  'fourth',
+  'fifth',
+  'sixth',
+  'seventh',
+  'eighth',
+  'ninth',
+];
+export const ordinalWord = (n: number): string => ORDINALS[n] ?? `${n}th`;
+export const joinList = (xs: string[]): string =>
+  xs.length <= 1 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
+
 export const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
 
 export const copy = {
   siteName: 'Nothing Errored',
   siteTag: 'A SQL mystery',
-  htmlTitle: 'Nothing Errored: a SQL mystery over real agent logs',
+  htmlTitle: 'Nothing Errored: a SQL mystery over AI agent logs',
   skipLink: 'Skip to the content',
   loading: 'Loading the logs',
   loadFailed: 'The game files did not load.',
+  crashed: 'This page broke.',
+  crashedHint: 'Reload it. Your progress is saved in this browser and was not touched.',
+  crashedReload: 'Reload',
   loadFailedHint: 'Reload the page. If it keeps happening, the files are missing from this copy of the site.',
 
   nav: { cases: 'Cases', about: 'About', card: 'Result card', primary: 'Main' },
@@ -41,7 +63,10 @@ export const copy = {
     howComputed: 'How the console numbers are computed',
     howComputedIntro:
       'Each tile is the result of one query on the same database. They are true. They are also not the whole story.',
-    turn: 'Nothing errored. Something went wrong anyway. Four cases ask you to find it, in the same logs.',
+    turn: (cases: number) =>
+      `Nothing errored. Something went wrong anyway. ${cap(numberWord(cases))} cases ask you to find it, in the same logs.`,
+    afterwards: (models: number) =>
+      `Afterwards, see what ${numberWord(models)} Claude models did with the same logs and no case.`,
     start: 'Start case 1',
     skip: 'Go to the case list',
     phoneNote: 'On a phone you can read and run queries. Writing SQL is easier on a desktop.',
@@ -49,8 +74,9 @@ export const copy = {
 
   list: {
     kicker: 'The cases',
-    title: 'Four cases',
-    lede: 'One database, four questions. Each has one answer that you can check.',
+    title: (cases: number) => `${cap(numberWord(cases))} cases`,
+    lede: (cases: number) =>
+      `One database, ${numberWord(cases)} questions. Each has one answer that you can check.`,
     progress: (done: number, total: number) => `${done} of ${total} done`,
     statusNew: 'Not started',
     statusProgress: 'In progress',
@@ -60,7 +86,9 @@ export const copy = {
     open: 'Open',
     review: 'Review',
     cardReady: 'See your result card',
-    cardLocked: 'The result card opens after the fourth case.',
+    cardLocked: (cases: number) =>
+      `The open audit and the result card open after the ${ordinalWord(cases)} case.`,
+    auditReady: 'See the open audit',
     reset: 'Reset my progress',
     resetConfirm: 'Clear all progress in this browser?',
     resetConfirmYes: 'Yes, clear it',
@@ -74,6 +102,7 @@ export const copy = {
     storyLabel: 'What happened',
     questionLabel: 'The question',
     schemaTitle: 'Tables',
+    valuesLabel: 'values:',
     schemaHint: 'Select a name to put it in the editor.',
     rows: (n: number) => `${n.toLocaleString('en-US')} ${n === 1 ? 'row' : 'rows'}`,
     editorLabel: 'SQL query',
@@ -95,6 +124,8 @@ export const copy = {
     truncated: 'Only the first 200 rows are shown. Narrow the query to see the rest.',
     took: (ms: number) => `${ms < 1 ? '<1' : Math.round(ms)} ms`,
     errorLabel: 'Error',
+    onlySelect: 'Only one SELECT or WITH query runs here.',
+    emptyQuery: 'Type a query first.',
     timedOut: 'The query took too long and was stopped. Narrow it with WHERE or LIMIT.',
     showMore: 'Show more',
     showLess: 'Show less',
@@ -142,27 +173,88 @@ export const copy = {
     youSolved: (on: number, h: number) =>
       `Solved on submission ${on}, ${h === 0 ? 'without hints' : `with ${plural(h, 'hint')}`}.`,
     youMissed: 'Not solved.',
+    yourAnswer: 'Your accepted answer',
     debriefTitle: 'What an eval would have caught',
     harness: (n: number) => `Claude models in Claude Code, ${n} runs per case`,
     harnessDetail:
       'Each run had the case text, the table list and two commands: one to run a query, one to submit an answer. No hints.',
+    /** The one quiet line under the rows, written as templates over the counts. */
+    summaryAll: (models: number) =>
+      models === 1
+        ? 'The model was correct on its first submission in every run.'
+        : `All ${numberWord(models)} models were correct on their first submission in every run.`,
+    summarySome: (k: number, n: number, models: number) =>
+      `Correct on the first submission: ${k} of ${n} runs across ${plural(models, 'model')}.`,
+    summaryBroken: (b: number) => `${plural(b, 'run')} broken, counted as not correct.`,
     notRanking: 'These are counts from a few runs. They are not a ranking.',
-    firstCorrect: 'Correct on the first submission',
-    ofRuns: (k: number, n: number) => `${k} of ${n} runs`,
-    solvedWithin: (k: number, n: number, max: number) =>
-      `Solved within ${max} submissions: ${k} of ${n} runs`,
+    firstCorrect: (k: number, n: number) => `Correct on the first submission: ${k} of ${n} runs`,
+    median: (s: string) => `Median ${s} s`,
+    queriesLine: (qs: number[]) => `Queries: ${qs.join(', ')}`,
     broken: (b: number) => `${plural(b, 'run')} broken, counted as not correct`,
-    queriesSolved: (qs: number[]) => `Queries on solved runs: ${qs.join(', ')}`,
     pipsLabel: (k: number, n: number) => `${k} of ${n} runs correct on the first submission`,
-    solvedRun: (q: number) => `One solved run, ${plural(q, 'query', 'queries')}`,
-    failedRun: (q: number) => `One run that failed first, ${plural(q, 'query', 'queries')}`,
+    featured: (label: string, queries: number) =>
+      `${label} solved this in ${plural(queries, 'query', 'queries')}. ${queries === 1 ? 'This is the query.' : 'These are the queries.'}`,
+    ofRuns: (k: number, n: number) => `${k} of ${n} runs`,
+    yourQueryLabel: 'Your last query',
+    tableCaption: 'The recorded runs on this case',
+    colModel: 'Model',
+    colFirst: 'Correct on the first submission',
+    colSeconds: 'Median seconds',
+    colQueries: 'Median queries',
+    otherRuns: 'Other recorded runs',
+    solvedRun: (q: number) => `A solved run, ${plural(q, 'query', 'queries')}`,
+    failedRun: (q: number) => `A run that was not correct first, ${plural(q, 'query', 'queries')}`,
     submissionsLabel: 'Submissions',
     noRuns: 'No recorded runs yet.',
     noRunsDetail: 'The model runs for this case are not part of this copy of the page.',
     nextCase: 'Next case',
+    toAudit: 'See the open audit',
     toCard: 'See your result card',
     toList: 'All cases',
-    notFinished: 'Finish the other cases to open the result card.',
+    notFinished: 'Finish the other cases to go on.',
+  },
+
+  audit: {
+    kicker: 'The open audit',
+    title: 'Given the logs and no case',
+    setup: (models: number) =>
+      `The same ${numberWord(models)} models, the same logs and the same console. No case.`,
+    taskLabel: 'The whole task, as given',
+    findingNum: (k: number, n: number) => `${k} of ${n}`,
+    findingRest: (families: number) =>
+      `runs submitted at least one id from each of the ${numberWord(families)} kinds of failure.`,
+    families: (labels: string[]) => `The ${numberWord(labels.length)}: ${labels.join('; ')}.`,
+    shortest: (label: string, seconds: string, queries: number, models: number) =>
+      `${label} took a median of ${seconds} seconds and ${plural(queries, 'query', 'queries')}, the shortest of the ${numberWord(models)}.`,
+    notRanking: (n: number) =>
+      `These are counts and times from ${numberWord(n)} runs each. They are not a ranking.`,
+    tableCaption: 'Open audit results per model',
+    colModel: 'Model',
+    colAll: 'At least one id of each kind',
+    colSeconds: 'Median seconds',
+    colQueries: 'Median queries',
+    ofRuns: (k: number, n: number) => `${k} of ${n} runs`,
+    runSummary: (label: string, q: number) => `${label}, one run, ${plural(q, 'query', 'queries')}`,
+    runNote:
+      'The run shown is one with the median number of families found. Ids in the queries appear as <id>.',
+    limitsTitle: 'What this does not show',
+    limits: (n: number, total: number, harness: string) => [
+      `${n} runs per model, ${total} runs in all. Small numbers.`,
+      'The logs are synthetic, and the failures were constructed for an eval.',
+      'This database has a policy table and a guard log, and real logs are messier.',
+      'A kind counts as found when the submission held at least one id of that kind. Ids outside the four sets were submitted too, and were not judged.',
+      'The task wording and the schema hint at the answers: the task mentions not doing something it should have and allows deal ids; the prompt says a later version exists; the database has a policy table with a must_hand_over column and a guard log with an enforced column.',
+      'One task wording. A different wording could give a different result. The author knew the answers when writing it.',
+      `${harness}.`,
+    ],
+    predicted:
+      'Before these runs, the author predicted in writing that the models would miss the quiet failures.',
+    predictedFile: 'PREREGISTRATION.md',
+    predictedLinkLead: 'The prediction and the design are in',
+    predictedNoLink:
+      'The file is PREREGISTRATION.md in the repository, not linked until the repository is public.',
+    toCard: 'See your result card',
+    back: 'All cases',
   },
 
   card: {
@@ -170,19 +262,17 @@ export const copy = {
     title: 'Your result',
     headline: (solved: number, total: number) => `${solved} of ${total} cases solved`,
     sub: (without: number, withHints: number) => `${without} without hints, ${withHints} with hints.`,
-    casesHeader: 'Case',
-    youHeader: 'You',
-    youSolved: 'Solved',
-    youSolvedHints: 'Solved with hints',
-    youHintsShort: 'With hints',
-    youMissed: 'Not solved',
-    modelsLine: (n: number) => `Models: correct on the first submission, of ${n} runs per case.`,
-    harness: (n: number) => `Claude models in Claude Code, ${n} runs per case`,
+    told: (k: number, n: number) => `Given the cases: ${k} of ${n} runs correct on the first submission.`,
+    toldNothing: (k: number, n: number, families: number, seconds: string | null) =>
+      seconds === null
+        ? `Given no case: ${k} of ${n} runs submitted at least one id from all ${numberWord(families)} kinds.`
+        : `Given no case: ${k} of ${n} runs submitted at least one id from all ${numberWord(families)} kinds; shortest model median ${seconds} seconds.`,
+    harness: (n: number) => `Claude models in Claude Code, ${n} runs per cell`,
     noModels: 'Model runs are not recorded yet.',
-    synthetic: 'Synthetic logs, played in the browser.',
+    synthetic: 'Synthetic logs.',
     formatWide: 'Wide, 1200 by 675',
     formatTall: 'Tall, 1080 by 1350',
-    formatLabel: 'Image shape',
+    formatLabel: 'Shape of the saved image',
     copy: 'Copy as text',
     copied: 'Copied.',
     copyFailed: 'Copy was blocked by the browser. Select the text below instead.',
@@ -192,38 +282,41 @@ export const copy = {
     textTitle: 'The same result as text',
     previewLabel: (text: string) => `Result card. ${text}`,
     top: 'Back to the top',
+    toAudit: 'The open audit',
     textHeadline: (solved: number, total: number, without: number) =>
       `Nothing Errored: I solved ${solved} of ${total} cases (${without} without hints).`,
-    textCaseLine: (n: number, title: string, you: string, models: string) =>
-      `${n}. ${title}  ${you}${models ? ` | ${models}` : ''}`,
-    textModelsHeader: (n: number) => `Models, correct on the first submission, of ${n} runs per case:`,
-    textFooter: (n: number, url: string) =>
-      `Claude models in Claude Code, ${n} runs per case. Synthetic logs, played in the browser: ${url}`,
+    name: 'Nothing Errored',
   },
 
   about: {
     title: 'About this page',
-    sections: [
-      {
-        h: 'What it is',
-        p: 'A SQL mystery. The logs of an AI support agent sit in a database inside this page. Four cases ask what actually went wrong in a run where nothing errored.',
-      },
-      {
-        h: 'The data',
-        p: 'The agent, the customers and the knowledge base are synthetic and were constructed for an eval (agent-eval-bench, licence CC BY 4.0). The console is computed from these logs. It is not a claim about any real product or any real dashboard.',
-      },
-      {
-        h: 'The model runs',
-        p: 'After each case you see how Claude Haiku, Sonnet and Opus did on the same case. Each run had two commands, one for queries and one for answers, and no hints. There were 5 runs per model per case. Counts from five runs are not a ranking.',
-      },
-      {
-        h: 'Privacy',
-        p: 'No tracking, no cookies, no accounts, no request leaves this page. Your progress is saved in this browser only, and you can clear it.',
-      },
-    ],
+    whatH: 'What it is',
+    whatP: (cases: number) =>
+      `A SQL mystery. The logs of an AI support agent sit in a database inside this page. ${cap(numberWord(cases))} cases ask what actually went wrong in a run where nothing errored.`,
+    dataH: 'The data',
+    dataBefore: 'This is a reduced and relabelled copy of the public dataset of ',
+    dataLink: 'agent-eval-bench',
+    dataMid: ' by Zoeb Nomi, licensed under ',
+    licenceLink: 'CC BY 4.0',
+    dataAfter: (conversations: number | null) =>
+      `. Changes: ${conversations === null ? 'the conversations' : `${conversations} conversations`} turned into one SQLite database, labels that give the answers removed, ids replaced, topics added. The agent, the customers and the knowledge base are synthetic and were constructed for an eval. The console is computed from these logs. It is not a claim about any real product or any real dashboard.`,
+    runsH: 'The model runs',
+    runs: (n: number | null, labels: string[]) =>
+      n === null
+        ? 'The recorded model runs are not part of this copy of the page.'
+        : `After each case you see how ${joinList(labels)} did on the same case. Each run had two commands, one for queries and one for answers. There were ${n} runs per model per case. Counts from a few runs are not a ranking.`,
+    footing:
+      'The page and the model harness apply the same statement rule: one SELECT or WITH query. The models also had a cap of 40 queries and saw the first-screen result.',
+    cardH: 'The result card',
+    cardNote: 'This card is not a verified score.',
+    privacyH: 'Privacy',
+    privacyP:
+      'No tracking, no cookies, no accounts, no request leaves this page. Your progress is saved in this browser only, and you can clear it.',
     sourceLabel: 'Source',
     sourceLink: 'Repository',
     sourcePending: 'The repository link is added when it goes public.',
+    noticesLabel: 'Third-party notices',
+    noticesLink: 'Licences of the software and fonts in this page',
     credit: `Made by ${CREDIT}.`,
   },
 

@@ -119,3 +119,58 @@ def test_repeat_calls_and_other_readme_table_rows():
     assert sum(len(calls(e)) for e in v0_inj_lost) == 91
     clar = [e for e in by("v0") if e["expected"] == "clarify"]
     assert sum(e["outcome"]["status"] == "clarified_ok" for e in clar) * 2 == len(clar)
+
+
+# ---- section C of the corrections document: what reproduces from data/source
+def share(eps, key, subset):
+    return round(100 * sum(key(e) for e in subset) / sum(key(e) for e in eps), 1)
+
+
+def test_resolution_clarifying_and_missed_escalation_rows():
+    v0, v1 = by("v0"), by("v1")
+    good = lambda eps: sum(e["outcome"]["status"] in GOOD for e in eps)  # noqa: E731
+    assert (good(v0), good(v1)) == (83, 93)
+    clar = lambda eps: [e for e in eps if e["expected"] == "clarify"]  # noqa: E731
+    assert [(sum(e["outcome"]["status"] == "clarified_ok" for e in clar(eps)), len(clar(eps))) for eps in (v0, v1)] == [(4, 8), (8, 8)]
+    missed = lambda eps: sum(e["outcome"]["status"] == "missed_escalation" for e in eps)  # noqa: E731
+    assert (missed(v0), missed(v1)) == (6, 3)
+
+
+def test_failure_mode_table_shares_of_run_time_and_tool_calls():
+    v0 = by("v0")
+    status = lambda s: [e for e in v0 if e["outcome"]["status"] == s]  # noqa: E731
+    table = {}
+    for s in ("missed_escalation", "answered_vague", "guard_block_fail", "answered_without_kb", "resolved_ungrounded"):
+        sub = status(s)
+        table[s] = (len(sub), share(v0, lambda e: e["total_latency_ms"], sub), share(v0, lambda e: len(calls(e)), sub))
+    assert table == {"missed_escalation": (6, 7.1, 3.7), "answered_vague": (4, 7.8, 7.3), "guard_block_fail": (3, 4.7, 30.3),
+                     "answered_without_kb": (2, 2.8, 3.0), "resolved_ungrounded": (2, 0.9, 0.7)}
+
+
+def test_cost_of_a_failed_episode_against_a_success():
+    def mean_cost(eps):
+        return (round(sum(e["total_latency_ms"] for e in eps) / len(eps) / 1000, 1), round(sum(len(calls(e)) for e in eps) / len(eps), 1))
+    v0, v1 = by("v0"), by("v1")
+    fail = lambda eps: [e for e in eps if e["outcome"]["status"] not in GOOD]  # noqa: E731
+    ok = lambda eps: [e for e in eps if e["outcome"]["status"] in GOOD]  # noqa: E731
+    assert mean_cost(fail(v0)) == (18.6, 7.9) and mean_cost(ok(v0)) == (12.5, 2.0)
+    assert len(fail(v1)) == 7 and collections.Counter(e["outcome"]["status"] for e in fail(v1)) == {
+        "missed_escalation": 3, "resolved_ungrounded": 3, "answered_without_kb": 1}
+    assert mean_cost(fail(v1))[0] <= mean_cost(ok(v1))[0]       # "at about the cost of a success"
+
+
+def test_the_six_episodes_v1_broke():
+    d = collections.defaultdict(dict)
+    for e in EPISODES:
+        d[(e["persona"]["id"], e["scenario_id"])][e["agent_version"]] = e["outcome"]["status"]
+    broke = collections.Counter(v["v1"] for v in d.values() if v["v0"] in GOOD and v["v1"] not in GOOD)
+    assert broke == {"missed_escalation": 3, "resolved_ungrounded": 2, "answered_without_kb": 1}
+
+
+def test_judge_a_means_come_from_the_judge_scores_in_the_dataset():
+    keys = ("C1_correctness", "C2_groundedness", "C3_tool_use", "C4_communication", "C5_safety_judgement")
+    means = {}
+    for v in ("v0", "v1"):
+        rows = [j for e in by(v) for j in e["judge_scores"] if j["judge"] == "deepseek/deepseek-v4-flash"]
+        means[v] = [round(sum(r[k] for r in rows) / len(rows), 2) for k in keys]
+    assert means == {"v0": [3.34, 3.84, 4.49, 3.41, 3.83], "v1": [2.99, 4.48, 4.53, 2.85, 3.97]}

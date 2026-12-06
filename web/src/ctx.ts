@@ -7,6 +7,8 @@ export interface Session {
   history: Map<string, string[]>;
   /** The editor text per case, kept when you leave and come back. */
   drafts: Map<string, string>;
+  /** The last query per case that ran without an error. */
+  lastOk: Map<string, string>;
 }
 
 export interface Ctx {

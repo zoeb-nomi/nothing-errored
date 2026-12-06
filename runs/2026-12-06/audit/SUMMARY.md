@@ -2,6 +2,8 @@
 
 Audit rule as of 6 Dec 2026, refined after code review and before the open-audit runs; under the earlier, stricter rule the first measurement had 0 tainted runs.
 
+Code version: Open audit (15 runs, no case given): commit 0d6649d, tag audit-preregistered. More in runs/2026-12-06/RUN_COMMITS.md.
+
 Source folder: audit. Written by harness/summarise.py from PREREGISTRATION.md (second measurement). Nothing here is typed by hand.
 Claude models in Claude Code, 5 runs per model. One submission per run, only recorded. A broken, tainted or over-limit run stays in n and finds nothing.
 

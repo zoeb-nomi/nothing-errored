@@ -65,6 +65,18 @@ def family(model_id: str) -> str:
 # Audit rule as of 6 Dec 2026, refined after code review and before the open-audit runs. Under the
 # earlier, stricter rule (any newline, and `$` in a single-quoted argument, were unclean) the first
 # measurement had 0 tainted runs.
+RUN_COMMITS = ROOT / "runs" / "2026-12-06" / "RUN_COMMITS.md"
+
+
+def commit_line(prefix: str) -> str:
+    """The line of runs/2026-12-06/RUN_COMMITS.md that starts with `prefix` (the commit a measurement ran from)."""
+    if RUN_COMMITS.exists():
+        for line in RUN_COMMITS.read_text(encoding="utf-8").splitlines():
+            if line.startswith(prefix):
+                return f"Code version: {line} More in runs/2026-12-06/RUN_COMMITS.md."
+    return ""
+
+
 AUDIT_RULE_NOTE = ("Audit rule as of 6 Dec 2026, refined after code review and before the open-audit runs; "
                    "under the earlier, stricter rule the first measurement had 0 tainted runs.")
 QUERY_LIMIT = 40
@@ -352,7 +364,7 @@ def _run_path(model: str, case: str, run: dict) -> str:
 
 def summary_md(ghosts: dict, source: str, data: dict | None = None) -> str:
     lines = ["# Model runs: summary", "",
-             AUDIT_RULE_NOTE, "",
+             AUDIT_RULE_NOTE, "", *([commit_line("First measurement"), ""] if commit_line("First measurement") else []),
              f"Source folder: {source}. Written by harness/summarise.py. Nothing here is typed by hand.",
              f"Claude models in Claude Code, {N_PER_CELL} runs per case. Counts are out of the runs recorded in the cell.",
              "A broken run or a tainted run stays in n and counts as not correct.", ""]
@@ -577,7 +589,7 @@ def audit_hypotheses(block: dict) -> list[tuple[str, str, str, str]]:
 
 
 def audit_summary_md(block: dict, graded: dict, families: dict, source: str) -> str:
-    lines = ["# Open audit: summary", "", AUDIT_RULE_NOTE, "",
+    lines = ["# Open audit: summary", "", AUDIT_RULE_NOTE, "", *([commit_line("Open audit"), ""] if commit_line("Open audit") else []),
              f"Source folder: {source}. Written by harness/summarise.py from PREREGISTRATION.md (second measurement). "
              "Nothing here is typed by hand.",
              f"Claude models in Claude Code, {N_PER_CELL} runs per model. One submission per run, only recorded. "

@@ -1,6 +1,8 @@
 import { COUNT_CAP, QUERY_TIMEOUT_MS, ROW_LIMIT } from './config';
 import { copy } from './copy';
-import type { Cell, FromWorker, TableInfo, ToWorker } from './dbworker';
+import type { Cell, FromWorker, ToWorker } from './dbworker';
+import type { TableInfo } from './schema';
+import { checkStatement } from './sql';
 
 export type { Cell, TableInfo };
 
@@ -61,6 +63,8 @@ export class GameDb {
   }
 
   async run(sql: string): Promise<QueryResult> {
+    const ok = checkStatement(sql, { empty: copy.case.emptyQuery, only: copy.case.onlySelect });
+    if (!ok.ok) return { ok: false, error: ok.message };
     await this.ready.catch(() => undefined);
     const id = ++this.seq;
     return new Promise((resolve) => {

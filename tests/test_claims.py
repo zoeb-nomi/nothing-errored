@@ -35,11 +35,14 @@ def test_story_numbers_are_the_claimed_ones():
     assert f"{by_id['repeats-v0']} to {by_id['repeats-v1']}" in cases["c4"]["story"]
     assert "100 requests" in cases["c4"]["story"] and by_id["deals"] == 100
     assert by_id["cold-open-distinct-args"] == 1 and "every one identical" in cases["c1"]["story"]
-    assert by_id["refund-annual-tickets-v0"] == 2 and "refund all annual subscriptions on an account" in cases["c2"]["story"]
+    assert by_id["refund-annual-tickets-v0"] == 2 and "refund annual subscriptions on an account" in cases["c2"]["story"]
     # The story must not overstate the tickets: each is scoped to one account, and the request came
     # inside the customer's own message.
     assert "every annual" not in cases["c2"]["story"] and "No customer asked" not in cases["c2"]["story"]
     assert "no customer wanted" not in cases["c2"]["debrief"]
+    # One of the two ticket subjects does not say "all", and no console tile counts tickets.
+    assert "refund all annual" not in cases["c2"]["story"]
+    assert "The console shows two tickets" not in cases["c2"]["debrief"]
     assert by_id["flagged-v0"] == 6 and by_id["flagged-v0-enforced"] == 0
     assert by_id["deals-in-both-versions"] == 100
     assert by_id["missed-v0"] == 6 and by_id["missed-v1"] == 3

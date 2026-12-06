@@ -1,17 +1,9 @@
-import { MAX_SUBMISSIONS } from '../config';
 import { copy } from '../copy';
 import type { Ctx, View } from '../ctx';
-import { DEFAULT_N, type GhostCell, hasRuns, type RunShow } from '../data';
+import type { RunShow } from '../data';
 import { h, paragraphs } from '../dom';
+import { type CellRow, featuredRow, fmtSeconds, revealRows, revealSummary, runsPerCell } from '../measures';
 import { allDone, caseOf, routeToHash } from '../state';
-
-function pips(k: number, n: number): HTMLElement {
-  return h(
-    'span',
-    { class: 'rpips', role: 'img', 'aria-label': copy.reveal.pipsLabel(k, n) },
-    Array.from({ length: n }, (_, i) => h('i', { class: i < k ? 'on' : '' })),
-  );
-}
 
 function runList(kind: 'solved' | 'failed', run: RunShow): HTMLElement {
   const label =
@@ -35,24 +27,62 @@ function runList(kind: 'solved' | 'failed', run: RunShow): HTMLElement {
   );
 }
 
-function modelCard(label: string, c: GhostCell): HTMLElement {
-  const run = [
-    c.show.solved_run ? runList('solved', c.show.solved_run) : null,
-    c.show.failed_run ? runList('failed', c.show.failed_run) : null,
-  ];
+const queryBlocks = (qs: string[]): HTMLElement =>
+  h(
+    'ol',
+    { class: 'qlist open' },
+    qs.map((q) => h('li', {}, h('pre', {}, h('code', {}, q)))),
+  );
+
+/** The compact table of counts, one row per model, with no ordering by result. */
+function countsTable(rows: CellRow[]): HTMLElement {
   return h(
-    'li',
-    { class: 'mcard' },
-    h('h3', { class: 'mname' }, label),
-    h('p', { class: 'mval mono' }, h('b', {}, String(c.first_correct)), ` of ${c.n} runs`),
-    h('p', { class: 'label' }, copy.reveal.firstCorrect),
-    pips(c.first_correct, c.n),
-    h('p', { class: 'muted small mono' }, copy.reveal.solvedWithin(c.solved, c.n, MAX_SUBMISSIONS)),
-    c.queries_solved.length
-      ? h('p', { class: 'muted small mono' }, copy.reveal.queriesSolved(c.queries_solved))
-      : null,
-    c.broken > 0 ? h('p', { class: 'muted small mono' }, copy.reveal.broken(c.broken)) : null,
-    run,
+    'div',
+    { class: 'tbl-wrap', tabindex: '0', role: 'region', 'aria-label': copy.reveal.tableCaption },
+    h(
+      'table',
+      { class: 'atable rtbl', 'data-testid': 'reveal-table' },
+      h('caption', { class: 'sr-only' }, copy.reveal.tableCaption),
+      h(
+        'thead',
+        {},
+        h(
+          'tr',
+          {},
+          h('th', { scope: 'col' }, copy.reveal.colModel),
+          h('th', { scope: 'col' }, copy.reveal.colFirst),
+          h('th', { scope: 'col', class: 'num' }, copy.reveal.colSeconds),
+          h('th', { scope: 'col', class: 'num' }, copy.reveal.colQueries),
+        ),
+      ),
+      h(
+        'tbody',
+        {},
+        rows.map((r) =>
+          h(
+            'tr',
+            {},
+            h('th', { scope: 'row' }, r.label),
+            h(
+              'td',
+              { class: 'mono', 'data-label': copy.reveal.colFirst },
+              copy.reveal.ofRuns(r.k, r.n),
+              r.broken > 0 ? ` (${copy.reveal.broken(r.broken)})` : '',
+            ),
+            h(
+              'td',
+              { class: 'mono num', 'data-label': copy.reveal.colSeconds },
+              r.seconds !== null ? fmtSeconds(r.seconds) : '-',
+            ),
+            h(
+              'td',
+              { class: 'mono num', 'data-label': copy.reveal.colQueries },
+              r.queriesMedian !== null ? String(r.queriesMedian) : '-',
+            ),
+          ),
+        ),
+      ),
+    ),
   );
 }
 
@@ -62,53 +92,108 @@ export function renderReveal(ctx: Ctx, id: string): View {
   const def = cases[idx]!;
   const cp = caseOf(ctx.progress(), id);
   const ghosts = ctx.game.ghosts;
-  const n = ghosts?.n_per_cell ?? DEFAULT_N;
+  const n = runsPerCell(ghosts);
   const ids = cases.map((c) => c.id);
+  const rows = revealRows(ghosts, id);
 
   const you =
     cp.status === 'solved'
       ? copy.reveal.youSolved(cp.solvedOn ?? cp.submissions, cp.hints)
       : copy.reveal.youMissed;
 
-  let models: HTMLElement;
-  if (ghosts && hasRuns(ghosts, id)) {
-    const cells = ghosts.models.flatMap((m) => {
-      const c = ghosts.cases[id]?.[m.id];
-      return c ? [modelCard(m.label, c)] : [];
-    });
-    models = h('ul', { class: 'mgrid' }, cells);
-  } else {
-    models = h(
-      'div',
-      { class: 'norun' },
-      h('p', { class: 'norun-h' }, copy.reveal.noRuns),
-      h('p', { class: 'muted' }, copy.reveal.noRunsDetail),
-    );
-  }
+  const feat = featuredRow(rows);
+  const mine = cp.status === 'solved' ? cp.query : undefined;
+  const others = rows.filter((r) => (r !== feat && r.solvedRun) || r.failedRun);
+  const models =
+    rows.length > 0
+      ? [
+          ...(feat?.solvedRun
+            ? [
+                h(
+                  'div',
+                  { class: `rwork${mine ? ' two' : ''}`, 'data-testid': 'reveal-work' },
+                  h(
+                    'div',
+                    { class: 'rwork-model' },
+                    h(
+                      'p',
+                      { class: 'rwork-h', 'data-testid': 'reveal-featured' },
+                      copy.reveal.featured(feat.label, feat.solvedRun.queries.length),
+                    ),
+                    queryBlocks(feat.solvedRun.queries),
+                  ),
+                  mine
+                    ? h(
+                        'div',
+                        { class: 'rwork-you' },
+                        h('p', { class: 'rwork-h' }, copy.reveal.yourQueryLabel),
+                        queryBlocks([mine]),
+                      )
+                    : null,
+                ),
+              ]
+            : []),
+          countsTable(rows),
+          h('p', { class: 'summary-line', 'data-testid': 'reveal-summary' }, revealSummary(rows)),
+          ...(others.length
+            ? [
+                h(
+                  'div',
+                  { class: 'others' },
+                  h('h3', { class: 'label' }, copy.reveal.otherRuns),
+                  others.map((r) =>
+                    h(
+                      'div',
+                      { class: 'mother' },
+                      h('p', { class: 'mname' }, r.label),
+                      r === feat ? null : r.solvedRun ? runList('solved', r.solvedRun) : null,
+                      r.failedRun ? runList('failed', r.failedRun) : null,
+                    ),
+                  ),
+                ),
+              ]
+            : []),
+        ]
+      : [
+          h(
+            'div',
+            { class: 'norun' },
+            h('p', { class: 'norun-h' }, copy.reveal.noRuns),
+            h('p', { class: 'muted' }, copy.reveal.noRunsDetail),
+          ),
+        ];
 
   const nextCase = cases[idx + 1];
   const finished = allDone(ctx.progress(), ids);
   const nextOpen = cases.slice(idx + 1).find((c) => caseOf(ctx.progress(), c.id).status === 'open');
-  const actions = h(
-    'div',
-    { class: 'actions' },
-    finished
+  const hasAudit = !!ghosts?.audit;
+  const primary = finished
+    ? hasAudit
       ? h(
+          'a',
+          { class: 'btn primary', href: routeToHash({ name: 'audit' }), 'data-testid': 'to-audit' },
+          copy.reveal.toAudit,
+        )
+      : h(
           'a',
           { class: 'btn primary', href: routeToHash({ name: 'card' }), 'data-testid': 'to-card' },
           copy.reveal.toCard,
         )
-      : nextOpen || nextCase
-        ? h(
-            'a',
-            {
-              class: 'btn primary',
-              href: routeToHash({ name: 'case', id: (nextOpen ?? nextCase)!.id }),
-              'data-testid': 'next-case',
-            },
-            copy.reveal.nextCase,
-          )
-        : h('a', { class: 'btn primary', href: routeToHash({ name: 'list' }) }, copy.reveal.toList),
+    : nextOpen || nextCase
+      ? h(
+          'a',
+          {
+            class: 'btn primary',
+            href: routeToHash({ name: 'case', id: (nextOpen ?? nextCase)!.id }),
+            'data-testid': 'next-case',
+          },
+          copy.reveal.nextCase,
+        )
+      : h('a', { class: 'btn primary', href: routeToHash({ name: 'list' }) }, copy.reveal.toList);
+  const actions = h(
+    'div',
+    { class: 'actions' },
+    primary,
     h('a', { class: 'btn ghost', href: routeToHash({ name: 'list' }) }, copy.reveal.toList),
     finished ? null : h('span', { class: 'muted small' }, copy.reveal.notFinished),
   );
@@ -135,6 +220,16 @@ export function renderReveal(ctx: Ctx, id: string): View {
       title,
       h('p', { class: 'you mono' }, h('span', { class: 'label' }, copy.reveal.you), ` ${you}`),
     ),
+    ...(cp.status === 'solved' && cp.answer
+      ? [
+          h(
+            'section',
+            { class: 'myanswer', 'aria-labelledby': 'mya-h' },
+            h('h2', { id: 'mya-h', class: 'label' }, copy.reveal.yourAnswer),
+            h('p', { class: 'mono', 'data-testid': 'my-answer' }, cp.answer),
+          ),
+        ]
+      : []),
     h(
       'section',
       { class: 'debrief', 'aria-labelledby': 'deb-h' },
@@ -146,7 +241,7 @@ export function renderReveal(ctx: Ctx, id: string): View {
       { class: 'models', 'aria-labelledby': 'mod-h' },
       h('h2', { id: 'mod-h', class: 'sec-h' }, copy.reveal.harness(n)),
       h('p', { class: 'muted small' }, copy.reveal.harnessDetail),
-      models,
+      ...models,
       h('p', { class: 'muted small' }, copy.reveal.notRanking),
     ),
     actions,

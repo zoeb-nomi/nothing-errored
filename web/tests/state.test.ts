@@ -53,6 +53,25 @@ describe('case transitions', () => {
   });
 });
 
+describe('the accepted answer is kept for the reveal', () => {
+  test('stored on a correct submission, trimmed, and survives save and load', () => {
+    const p = submit(emptyProgress(), 'c1', true, '  cv_a, cv_b ');
+    expect(caseOf(p, 'c1').answer).toBe('cv_a, cv_b');
+    expect(caseOf(parseProgress(JSON.stringify(p)), 'c1').answer).toBe('cv_a, cv_b');
+  });
+  test('the last successful query is kept with it', () => {
+    const p = submit(emptyProgress(), 'c1', true, 'cv_a', '  SELECT 1  ');
+    expect(caseOf(p, 'c1').query).toBe('SELECT 1');
+    expect(caseOf(parseProgress(JSON.stringify(p)), 'c1').query).toBe('SELECT 1');
+    expect(caseOf(submit(emptyProgress(), 'c1', true, 'cv_a'), 'c1').query).toBeUndefined();
+  });
+  test('not stored for a wrong answer, a give up, or when none is given', () => {
+    expect(caseOf(submit(emptyProgress(), 'c1', false, 'nope'), 'c1').answer).toBeUndefined();
+    expect(caseOf(giveUp(emptyProgress(), 'c1'), 'c1').answer).toBeUndefined();
+    expect(caseOf(submit(emptyProgress(), 'c1', true), 'c1').answer).toBeUndefined();
+  });
+});
+
 describe('summary and finish', () => {
   test('counts solved with and without hints', () => {
     let p = emptyProgress();
@@ -65,6 +84,44 @@ describe('summary and finish', () => {
     p = submit(p, 'c4', true);
     expect(allDone(p, ids)).toBe(true);
     expect(summary(p, ids)).toEqual({ total: 4, solved: 3, withHints: 1, withoutHints: 2, missed: 1 });
+  });
+});
+
+describe('reconcile on load', () => {
+  const load = (c: object) =>
+    parseProgress(JSON.stringify({ v: 1, coldDone: true, cases: { c1: c } })).cases.c1!;
+  test('three submissions and status open becomes missed', () => {
+    expect(load({ status: 'open', submissions: 3, hints: 0 })).toMatchObject({ status: 'missed' });
+  });
+  test('solved with no submissions is not solved', () => {
+    expect(load({ status: 'solved', submissions: 0, solvedOn: 1, hints: 2 })).toMatchObject({
+      status: 'open',
+      hints: 2,
+      solvedOn: null,
+    });
+  });
+  test('solvedOn is brought inside the submission count', () => {
+    expect(load({ status: 'solved', submissions: 2, solvedOn: 3 }).solvedOn).toBe(2);
+    expect(load({ status: 'solved', submissions: 2, solvedOn: null }).solvedOn).toBe(2);
+  });
+  test('missed before three submissions is a give-up', () => {
+    expect(load({ status: 'missed', submissions: 1 })).toMatchObject({ gaveUp: true });
+  });
+  test('an open case never carries a solvedOn', () => {
+    expect(load({ status: 'open', submissions: 1, solvedOn: 1 })).toMatchObject({ solvedOn: null });
+  });
+});
+
+describe('audit route', () => {
+  test('locked until all four cases are done, and only when audit data exists', () => {
+    expect(resolveRoute('#audit', emptyProgress(), ids)).toEqual({ name: 'list' });
+    let p = emptyProgress();
+    for (const id of ids.slice(0, 3)) p = submit(p, id, true);
+    expect(resolveRoute('#audit', p, ids)).toEqual({ name: 'list' });
+    p = giveUp(p, 'c4');
+    expect(resolveRoute('#audit', p, ids)).toEqual({ name: 'audit' });
+    expect(resolveRoute('#audit', p, ids, false)).toEqual({ name: 'list' });
+    expect(routeToHash({ name: 'audit' })).toBe('#audit');
   });
 });
 

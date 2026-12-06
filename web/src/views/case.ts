@@ -7,6 +7,7 @@ import { announce, h, isMac, paragraphs } from '../dom';
 import { createSqlEditor } from '../editor';
 import { checkAnswer } from '../norm';
 import { renderResult } from '../results';
+import { shortValue, sqlLiteral } from '../schema';
 import { caseOf, giveUp, revealHint, routeToHash, submissionsLeft, submit } from '../state';
 
 const isQuery = (s: string): boolean => /^\s*(select|with)\b/i.test(s);
@@ -81,6 +82,7 @@ export function renderCase(ctx: Ctx, id: string): View {
     hist.unshift(sql);
     session.history.set(id, hist.slice(0, 30));
     renderHistory();
+    if (r.ok) session.lastOk.set(id, sql);
     resultBox.replaceChildren(renderResult(r, `r-${id}-${runNo}`));
     announce(
       r.ok ? copy.case.rowCount(r.rows.length, r.total, r.capped) : `${copy.case.errorLabel}: ${r.error}`,
@@ -116,7 +118,29 @@ export function renderCase(ctx: Ctx, id: string): View {
               c.name,
             );
             b.addEventListener('click', () => editor.insert(c.name));
-            return h('li', {}, b, h('span', { class: 'ctype mono' }, c.type.toLowerCase()));
+            const vals = c.values?.map((v) => {
+              const vb = h(
+                'button',
+                { type: 'button', class: 'vchip mono', 'aria-label': `Insert value ${String(v)}` },
+                shortValue(v),
+              );
+              vb.addEventListener('click', () => editor.insert(sqlLiteral(v)));
+              return vb;
+            });
+            return h(
+              'li',
+              { class: vals ? `has-values${(c.values?.length ?? 0) > 4 ? ' wide' : ''}` : '' },
+              b,
+              h('span', { class: 'ctype mono' }, c.type.toLowerCase()),
+              vals
+                ? h(
+                    'span',
+                    { class: 'cvals mono', 'data-testid': `values-${t.name}.${c.name}` },
+                    h('span', { class: 'vlabel' }, copy.case.valuesLabel),
+                    vals,
+                  )
+                : null,
+            );
           }),
         ),
       );
@@ -322,7 +346,7 @@ export function renderCase(ctx: Ctx, id: string): View {
         input.focus();
         return;
       }
-      ctx.update((p) => submit(p, id, v === 'correct'));
+      ctx.update((p) => submit(p, id, v === 'correct', input.value, session.lastOk.get(id)));
       const after = caseOf(ctx.progress(), id);
       if (v === 'wrong') {
         message = after.status === 'open' ? copy.case.wrong(submissionsLeft(after)) : copy.case.wrongLast;

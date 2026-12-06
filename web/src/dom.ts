@@ -52,3 +52,16 @@ export function announce(text: string): void {
     if (live) live.textContent = text;
   }, 30);
 }
+
+/**
+ * Marks an element as settled once fonts are loaded and its entry animations have finished:
+ * `data-settled` is "false" while it works and "true" after. Tests wait on it instead of sleeping.
+ */
+export function settle(el: HTMLElement): void {
+  el.dataset.settled = 'false';
+  void (async () => {
+    await document.fonts?.ready;
+    await Promise.allSettled(el.getAnimations({ subtree: true }).map((a) => a.finished));
+    el.dataset.settled = 'true';
+  })();
+}

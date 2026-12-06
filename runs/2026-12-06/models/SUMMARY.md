@@ -2,6 +2,8 @@
 
 Audit rule as of 6 Dec 2026, refined after code review and before the open-audit runs; under the earlier, stricter rule the first measurement had 0 tainted runs.
 
+Code version: First measurement (60 runs, four cases): commit 603c515, tag cases-frozen. More in runs/2026-12-06/RUN_COMMITS.md.
+
 Source folder: models. Written by harness/summarise.py. Nothing here is typed by hand.
 Claude models in Claude Code, 5 runs per case. Counts are out of the runs recorded in the cell.
 A broken run or a tainted run stays in n and counts as not correct.

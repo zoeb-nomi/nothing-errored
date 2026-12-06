@@ -51,7 +51,7 @@ export function renderList(ctx: Ctx): View {
 
   const finished = allDone(p, ids);
   const s = summary(p, ids);
-  const title = h('h1', { class: 'display', tabindex: '-1' }, copy.list.title);
+  const title = h('h1', { class: 'display', tabindex: '-1' }, copy.list.title(cases.length));
 
   const resetBtn = h('button', { type: 'button', class: 'tl danger' }, copy.list.reset);
   const resetBox = h('span', { class: 'reset' }, resetBtn);
@@ -79,7 +79,7 @@ export function renderList(ctx: Ctx): View {
       { class: 'page-head' },
       h('p', { class: 'kicker' }, copy.list.kicker),
       title,
-      h('p', { class: 'lede' }, copy.list.lede),
+      h('p', { class: 'lede' }, copy.list.lede(cases.length)),
       h(
         'p',
         { class: 'progress mono' },
@@ -97,14 +97,29 @@ export function renderList(ctx: Ctx): View {
       { class: 'list-foot' },
       finished
         ? h(
-            'a',
-            { class: 'btn primary', href: routeToHash({ name: 'card' }), 'data-testid': 'to-card' },
-            `${copy.list.cardReady} (${s.solved}/${s.total})`,
+            'div',
+            { class: 'actions' },
+            ctx.game.ghosts?.audit
+              ? h(
+                  'a',
+                  { class: 'btn primary', href: routeToHash({ name: 'audit' }), 'data-testid': 'to-audit' },
+                  copy.list.auditReady,
+                )
+              : null,
+            h(
+              'a',
+              {
+                class: `btn ${ctx.game.ghosts?.audit ? 'ghost' : 'primary'}`,
+                href: routeToHash({ name: 'card' }),
+                'data-testid': 'to-card',
+              },
+              `${copy.list.cardReady} (${s.solved}/${s.total})`,
+            ),
           )
-        : h('p', { class: 'muted small' }, copy.list.cardLocked),
+        : h('p', { class: 'muted small' }, copy.list.cardLocked(cases.length)),
       resetBox,
     ),
-    aboutSection(),
+    aboutSection('h2', ctx),
   );
   return { el, focus: title };
 }

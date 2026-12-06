@@ -6,6 +6,8 @@
 export type AnswerKind = 'id_set' | 'integer' | 'text_set';
 
 const QUOTE_CHARS = '\'"`[](){}<>';
+/** ASCII whitespace plus the no-break space: the only separators, as in harness/submit.py. */
+const SEPARATORS = ' \t\n\r\f\v\u00a0';
 
 function stripChars(text: string, chars: string): string {
   let a = 0;
@@ -15,18 +17,18 @@ function stripChars(text: string, chars: string): string {
   return text.slice(a, b);
 }
 
-/** Port of normalise() in harness/submit.py; the shared vectors in ../tests/normalise_vectors.json check both. */
+/** Port of normalise() in harness/submit.py; ../tests/normalise_vectors.json checks both. ASCII classes only. */
 export function normalise(kind: AnswerKind, raw: string): string {
-  let text = raw.trim().toLowerCase();
+  let text = stripChars(raw, SEPARATORS).toLowerCase();
   if (kind === 'integer') {
-    text = text.replace(/[,_\s]/g, '');
-    const m = /^([+-]?)(\d+)(?:\.0+)?$/.exec(text);
+    text = text.replace(/[,_ \t\n\r\f\v\u00a0]/g, '');
+    const m = /^([+-]?)([0-9]+)(?:\.0+)?$/.exec(text);
     if (!m) return text;
     const n = BigInt(m[2]!);
     return (m[1] === '-' && n !== 0n ? -n : n).toString();
   }
   const pieces: string[] = [];
-  for (const part of text.split(/[,\s]+/)) {
+  for (const part of text.split(/[, \t\n\r\f\v\u00a0]+/)) {
     const piece = stripChars(stripChars(part, QUOTE_CHARS).replace(/\.+$/, ''), QUOTE_CHARS);
     if (piece) pieces.push(piece);
   }

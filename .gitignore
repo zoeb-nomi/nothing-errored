@@ -8,8 +8,3 @@ web/playwright-report/
 .DS_Store
 *.pyc
 .claude/
-# planning and review notes of the build run, kept out of the repository
-BRIEF.md
-DONE.md
-REVIEW.md
-GO_PUBLIC.md

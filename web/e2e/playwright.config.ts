@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test';
 import { chromiumPath } from './harness.ts';
 
 export default defineConfig({
+  globalSetup: './global-setup.ts',
   testDir: '.',
   testMatch: '*.spec.ts',
   timeout: 60000,
