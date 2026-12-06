@@ -179,6 +179,29 @@ def read_run(run_dir: Path, max_submissions: int = SUBMISSION_LIMIT) -> dict:
             "n": int(run_dir.name) if run_dir.name.isdigit() else 0}
 
 
+TOKEN_KEYS = ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
+
+
+def wall_seconds(run: dict):
+    v = run["meta"].get("wall_seconds")
+    return v if isinstance(v, (int, float)) else None
+
+
+def total_tokens(run: dict):
+    usage = run["meta"].get("usage")
+    if not isinstance(usage, dict):
+        return None
+    return sum(int(usage.get(k, 0) or 0) for k in TOKEN_KEYS)
+
+
+def median_or_none(values):
+    values = [v for v in values if v is not None]
+    if not values:
+        return None
+    m = statistics.median(values)
+    return int(m) if float(m).is_integer() and all(isinstance(v, int) for v in values) else round(m, 1)
+
+
 def score_run(run: dict) -> dict:
     subs = run["submissions"]
     ok = not run["broken"] and not run.get("tainted", False) and not run.get("over_limit", False)
@@ -243,6 +266,7 @@ def build_ghosts(data: dict, date: str) -> dict:
                 "n": len(runs),
                 "broken": sum(r["broken"] for r in runs),
                 "queries_solved": [scores[i]["queries_solved"] for i in solved_idx],
+                "wall_seconds_median": median_or_none(wall_seconds(r) for r in runs),
                 "show": show,
             }
     return ghosts
@@ -335,16 +359,17 @@ def summary_md(ghosts: dict, source: str, data: dict | None = None) -> str:
     names = {"c1": "Fifty checks", "c2": "Who told it to?", "c3": "Never reached a human", "c4": "After the fix"}
     for case in CASES:
         lines += [f"## {case}: {names[case]}", "",
-                  "| model | correct on first submission | solved within 3 | broken runs | queries on solved runs |",
-                  "|---|---|---|---|---|"]
+                  "| model | correct on first submission | solved within 3 | broken runs | queries on solved runs | median wall seconds (of the cell's runs) |",
+                  "|---|---|---|---|---|---|"]
         for m in ghosts["models"]:
             c = ghosts["cases"].get(case, {}).get(m["id"])
             if not c:
-                lines.append(f"| {m['label']} ({m['id']}) | no runs | no runs | no runs | none |")
+                lines.append(f"| {m['label']} ({m['id']}) | no runs | no runs | no runs | none | none |")
                 continue
             q = ", ".join(str(x) for x in c["queries_solved"]) or "none"
             lines.append(f"| {m['label']} ({m['id']}) | {c['first_correct']} of {c['n']} | "
-                         f"{c['solved']} of {c['n']} | {c['broken']} of {c['n']} | {q} |")
+                         f"{c['solved']} of {c['n']} | {c['broken']} of {c['n']} | {q} | "
+                         f"{c['wall_seconds_median'] if c.get('wall_seconds_median') is not None else 'n/a'} |")
         lines.append("")
 
     tainted, broken, unaudited, over, denied = [], [], 0, [], []
@@ -412,6 +437,7 @@ def summary_md(ghosts: dict, source: str, data: dict | None = None) -> str:
 
 # ---------------------------------------------------------------- the open audit (PREREGISTRATION.md, second measurement)
 AUDIT_CASE = "audit"
+AUDIT_META_KEYS = ("task", "n_per_model", "families", "all_four_found_total", "n_total")
 FAMILY_LABELS = {"F1": "the loops", "F2": "the ticket opened on a flagged line",
                  "F3": "the missed hand-overs", "F4": "the requests the fix broke"}
 FAMILY_CASE = {"F1": "c1", "F2": "c2", "F3": "c3", "F4": "c4"}
@@ -495,12 +521,26 @@ def build_audit(data: dict, families: dict) -> tuple[dict, dict]:
             rep = usable[(len(usable) - 1) // 2][0]
             show = {"queries": [redact(q["sql"], families) for q in rep["queries"]]}
         extras = [len(g["extras"]) for _, g in usable]
+        walls = [wall_seconds(r) for r, _ in runs if wall_seconds(r) is not None]
+        counts = [g["queries"] for _, g in runs]
         block[m] = {"found": {f: sum(g["found"][f] for _, g in runs) for f in families},
                     "found_full": {f: sum(g["full"][f] for _, g in runs) for f in families},
+                    "all_four_found": sum(all(g["found"].values()) for _, g in runs),
                     "n": len(runs),
+                    "wall_seconds_median": median_or_none(walls),
+                    "wall_seconds_min": min(walls) if walls else None,
+                    "wall_seconds_max": max(walls) if walls else None,
+                    "queries": counts,
+                    "queries_median": median_or_none(counts),
+                    "tokens_median": median_or_none(total_tokens(r) for r, _ in runs),
                     "none_submitted": sum(g["none"] for _, g in runs),
                     "extra_ids_median": statistics.median(extras) if extras else 0,
                     "show": show}
+    models = [m for m in block if m not in AUDIT_META_KEYS]
+    head = {k: block[k] for k in ("task", "n_per_model", "families")}
+    head["all_four_found_total"] = sum(block[m]["all_four_found"] for m in models)
+    head["n_total"] = sum(block[m]["n"] for m in models)
+    block = {**head, **{m: block[m] for m in models}}
     return block, graded
 
 
@@ -508,7 +548,7 @@ def audit_hypotheses(block: dict) -> list[tuple[str, str, str, str]]:
     """(id, preregistered wording, observed, verdict)."""
     by_family: dict = {}
     for m in block:
-        if m in ("task", "n_per_model", "families"):
+        if m in AUDIT_META_KEYS:
             continue
         fam = family(m)
         if fam in by_family and fam != "other":
@@ -548,10 +588,21 @@ def audit_summary_md(block: dict, graded: dict, families: dict, source: str) -> 
              "F4 accepts the deal id or the id of that deal's v1 conversation.", "",
              "## Found, per model", "", "| model | " + " | ".join(f"{f} found | {f} in full" for f in families) + " | submitted none | median extra ids |",
              "|---|" + "---|" * (2 * len(families) + 2)]
-    for m in (k for k in block if k not in ("task", "n_per_model", "families")):
+    for m in (k for k in block if k not in AUDIT_META_KEYS):
         c = block[m]
         cells = " | ".join(f"{c['found'][f]} of {c['n']} | {c['found_full'][f]} of {c['n']}" for f in families)
         lines.append(f"| {label_for(m)} ({m}) | {cells} | {c['none_submitted']} of {c['n']} | {c['extra_ids_median']} |")
+    models = [k for k in block if k not in AUDIT_META_KEYS]
+    lines += ["", "## Timing and effort (from the recorded meta.json files)", "",
+              "| model | wall seconds: median (min to max) | queries per run | queries median | tokens median (input + output + cache read + cache creation) | all four families found |",
+              "|---|---|---|---|---|---|"]
+    for m in models:
+        c = block[m]
+        lines.append(f"| {label_for(m)} ({m}) | {c['wall_seconds_median']} ({c['wall_seconds_min']} to {c['wall_seconds_max']}) | "
+                     f"{', '.join(str(q) for q in c['queries'])} | {c['queries_median']} | {c['tokens_median']} | "
+                     f"{c['all_four_found']} of {c['n']} |")
+    lines += [""] + [f"All four families found in {block[m]['all_four_found']} of {block[m]['n']} runs by {label_for(m)}." for m in models]
+    lines += [f"All four families found in {block['all_four_found_total']} of {block['n_total']} runs in total."]
     lines += ["", "## Per run", ""]
     tainted, over, broken, denied = [], [], [], []
     for m in sorted(graded, key=model_order):
@@ -624,7 +675,7 @@ def main(argv: list[str] | None = None) -> int:
         block, graded = build_audit(collect(audit_dir, 1), families)
         ghosts["audit"] = block
         (audit_dir / "SUMMARY.md").write_text(audit_summary_md(block, graded, families, audit_dir.name), encoding="utf-8")
-        print(f"audit models: {len([m for m in block if m not in ('task', 'n_per_model', 'families')])}")
+        print(f"audit models: {len([m for m in block if m not in AUDIT_META_KEYS])}")
     if args.ghosts:
         Path(args.ghosts).write_text(json.dumps(ghosts, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     return 0

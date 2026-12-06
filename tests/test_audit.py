@@ -75,10 +75,10 @@ def test_audit_run_directory_holds_four_files_and_no_hash(rundir):
 def test_dry_run_for_the_audit_creates_nothing():
     p = subprocess.run([sys.executable, str(ROOT / "harness" / "run_models.py"), "--dry-run", "--models",
                         "claude-haiku-5-5,claude-sonnet-5-5", "--cases", "audit", "--n", "2", "--jobs", "4",
-                        "--out", "runs/2026-12-06/audit"], capture_output=True, text=True, timeout=120, cwd=ROOT)
+                        "--out", "runs/2026-12-06/audit-dry-run-must-not-exist"], capture_output=True, text=True, timeout=120, cwd=ROOT)
     assert p.returncode == 0, p.stderr
     assert len([l for l in p.stdout.splitlines() if l.startswith("[")]) == 4 and "4 runs" in p.stdout
-    assert not (ROOT / "runs" / "2026-12-06" / "audit").exists()
+    assert not (ROOT / "runs" / "2026-12-06" / "audit-dry-run-must-not-exist").exists()
     assert "/Users/" not in p.stdout
 
 
@@ -320,11 +320,15 @@ def test_ghosts_audit_block_shape_and_no_answer_ids(tmp_path):
             audit_run(root, m, n, every if n % 2 else [ids["F1"][0], "cv_zzzzzz"],
                       queries=(f"SELECT 1 WHERE conversation_id = '{ids['F1'][0]}'", "SELECT 2"))
     block, _ = summarise.build_audit(summarise.collect(root, 1), FAM)
-    assert list(block)[:3] == ["task", "n_per_model", "families"]
+    assert list(block)[:5] == ["task", "n_per_model", "families", "all_four_found_total", "n_total"]
+    assert block["all_four_found_total"] == 9 and block["n_total"] == 15
     assert block["task"] == run_models.AUDIT_TASK and block["n_per_model"] == 5
     assert block["families"]["F1"] == {"label": "the loops", "size": 2} and block["families"]["F3"]["size"] == 6
     cell = block["claude-haiku-5-5"]
-    assert set(cell) == {"found", "found_full", "n", "none_submitted", "extra_ids_median", "show"}
+    assert set(cell) == {"found", "found_full", "all_four_found", "n", "wall_seconds_median", "wall_seconds_min",
+                         "wall_seconds_max", "queries", "queries_median", "tokens_median", "none_submitted",
+                         "extra_ids_median", "show"}
+    assert cell["all_four_found"] == 3 and cell["queries"] == [2] * 5 and cell["queries_median"] == 2
     assert cell["found"] == {"F1": 5, "F2": 3, "F3": 3, "F4": 3} and cell["found_full"] == {"F1": 3, "F2": 3, "F3": 3, "F4": 3}
     assert cell["extra_ids_median"] == 0 and set(cell["show"]) == {"queries"}
     assert cell["show"]["queries"] == ["SELECT 1 WHERE conversation_id = '<id>'", "SELECT 2"]
@@ -360,3 +364,24 @@ def test_sync_web_works_with_and_without_the_audit_block(tmp_path, monkeypatch):
         (tmp_path / "ghosts.json").write_text(json.dumps(content))
         build_game.sync_web()
         assert json.loads((tmp_path / "game" / "ghosts.json").read_text()) == content
+
+
+def test_timings_and_effort_come_only_from_meta_json(tmp_path):
+    root = tmp_path / "audit"
+    every = [i for f in f_ids().values() for i in f]
+    for n, (wall, tok) in enumerate([(10.0, 100), (30.5, 300), (20.0, 200)], start=1):
+        audit_run(root, "claude-haiku-5-5", n, every if n < 3 else [f_ids()["F1"][0]], queries=("SELECT 1",) * n)
+        meta = root / "claude-haiku-5-5" / "audit" / str(n) / "meta.json"
+        meta.write_text(json.dumps({"broken": False, "exit_state": "ok", "wall_seconds": wall,
+                                    "usage": {"input_tokens": tok, "output_tokens": 1, "cache_read_input_tokens": 2,
+                                              "cache_creation_input_tokens": 3, "output_tokens_details": {"thinking_tokens": 99}}}))
+    block, graded = summarise.build_audit(summarise.collect(root, 1), FAM)
+    c = block["claude-haiku-5-5"]
+    assert (c["wall_seconds_median"], c["wall_seconds_min"], c["wall_seconds_max"]) == (20.0, 10.0, 30.5)
+    assert c["queries"] == [1, 2, 3] and c["queries_median"] == 2
+    assert c["tokens_median"] == 206          # 200 + 1 + 2 + 3: thinking tokens are part of output, not added again
+    assert c["all_four_found"] == 2 and block["all_four_found_total"] == 2 and block["n_total"] == 3
+    md = summarise.audit_summary_md(block, graded, FAM, "audit")
+    assert "20.0 (10.0 to 30.5)" in md and "1, 2, 3" in md and "| 206 |" in md
+    assert "All four families found in 2 of 3 runs by Claude Haiku 5.5." in md
+    assert "All four families found in 2 of 3 runs in total." in md

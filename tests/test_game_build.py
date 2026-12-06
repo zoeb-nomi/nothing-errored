@@ -28,8 +28,23 @@ def test_the_synced_copy_in_web_is_current():
 
 def test_ghosts_json_has_the_spec_shape():
     g = json.loads((ROOT / "game" / "ghosts.json").read_text(encoding="utf-8"))
-    assert set(g) == {"harness", "n_per_cell", "date", "models", "cases"}
+    base = {"harness", "n_per_cell", "date", "models", "cases"}
+    assert base <= set(g) <= base | {"audit"}      # `audit` is optional (SPEC.md)
     assert g["n_per_cell"] == 5
+    if "audit" in g:
+        a = g["audit"]
+        head = ["task", "n_per_model", "families", "all_four_found_total", "n_total"]
+        assert list(a)[:5] == head and a["n_per_model"] == 5 and set(a["families"]) == {"F1", "F2", "F3", "F4"}
+        models = [k for k in a if k not in head]
+        assert models and all(m in {x["id"] for x in g["models"]} for m in models)
+        for m in models:
+            assert set(a[m]) == {"found", "found_full", "all_four_found", "n", "wall_seconds_median",
+                                 "wall_seconds_min", "wall_seconds_max", "queries", "queries_median",
+                                 "tokens_median", "none_submitted", "extra_ids_median", "show"}
+            assert set(a[m]["found"]) == set(a[m]["found_full"]) == {"F1", "F2", "F3", "F4"}
+            assert set(a[m]["show"]) == {"queries"} and a[m]["n"] == len(a[m]["queries"])
+        assert a["n_total"] == sum(a[m]["n"] for m in models)
+        assert a["all_four_found_total"] == sum(a[m]["all_four_found"] for m in models)
 
 
 def test_rehash_is_idempotent(tmp_path, monkeypatch):

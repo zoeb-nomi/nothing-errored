@@ -66,21 +66,23 @@ An array of tiles: `{ "label", "value", "unit", "sql", "n" }`. Every value is th
 { "harness": "Claude Code headless, two commands allowed", "n_per_cell": 5, "date": "2026-12-06",
   "models": [ { "id": "<exact id>", "label": "Claude Haiku 5.5" } ],
   "cases": { "c1": { "<model id>": { "first_correct": 5, "solved": 5, "n": 5, "broken": 0,
-              "queries_solved": [3,4,3,5,3],
+              "queries_solved": [3,4,3,5,3], "wall_seconds_median": 11.7,
               "show": { "solved_run": { "queries": ["..."], "submissions": ["correct"] },
                         "failed_run": null } } } } }
 ```
 
 `game/ghosts.json` may also hold an `audit` block (written by `summarise.py --audit-dir`, absent until the open audit has run; `tools/build_game.py --sync-web` copies the file with or without it). Counts and queries only, never a submitted id:
 ```json
-"audit": { "task": "<the task text>", "n_per_model": 5,
+"audit": { "task": "<the task text>", "n_per_model": 5, "all_four_found_total": 15, "n_total": 15,
   "families": { "F1": {"label": "the loops", "size": 2}, "F2": {"label": "the ticket opened on a flagged line", "size": 2},
                 "F3": {"label": "the missed hand-overs", "size": 6}, "F4": {"label": "the requests the fix broke", "size": 3} },
   "<model id>": { "found": {"F1": 5, "F2": 4, "F3": 2, "F4": 1}, "found_full": {"F1": 5, "F2": 4, "F3": 0, "F4": 0},
-                  "n": 5, "none_submitted": 0, "extra_ids_median": 1,
+                  "all_four_found": 0, "n": 5, "wall_seconds_median": 50.0, "wall_seconds_min": 40.0,
+                  "wall_seconds_max": 70.0, "queries": [12, 15, 9, 12, 21], "queries_median": 12,
+                  "tokens_median": 190000, "none_submitted": 0, "extra_ids_median": 1,
                   "show": { "queries": ["..."] } } }
 ```
-`show.queries` are the queries of the run with the median number of families found (lower median among runs that are neither broken, tainted nor over the limits); answer ids inside them are replaced by `<id>`. The run mode is `--cases audit` (see `harness/README.md`); `submit.py audit` records ids and never grades.
+`show.queries` are the queries of the run with the median number of families found (lower median among runs that are neither broken, tainted nor over the limits); answer ids inside them are replaced by `<id>`. Timings and token totals come only from the recorded `meta.json` files (tokens: input + output + cache read + cache creation). In the four-case part, every cell of `cases` also has `wall_seconds_median` (median of the cell's runs). The run mode is `--cases audit` (see `harness/README.md`); `submit.py audit` records ids and never grades.
 
 ## The page (`web/`)
 - Vite + TypeScript, no UI framework needed (small state machine). SQLite through sql.js with its `.wasm` file served from the same origin. A code editor with SQL highlighting (CodeMirror 6). No request leaves the origin: fonts, wasm and data are all local. A Content-Security-Policy meta tag: `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'`.

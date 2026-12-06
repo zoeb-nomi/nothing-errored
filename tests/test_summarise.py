@@ -86,7 +86,7 @@ def test_ghosts_shape_matches_the_spec(tmp_path):
     assert g["n_per_cell"] == 5 and g["harness"] == "Claude Code headless, two commands allowed"
     assert [m["label"] for m in g["models"]] == ["Claude Haiku 5.5", "Claude Sonnet 5.5", "Claude Opus 5.5"]
     cell = g["cases"]["c1"]["claude-opus-5-5"]
-    assert set(cell) == {"first_correct", "solved", "n", "broken", "queries_solved", "show"}
+    assert set(cell) == {"first_correct", "solved", "n", "broken", "queries_solved", "wall_seconds_median", "show"}
     assert set(cell["show"]) == {"solved_run", "failed_run"} and cell["show"]["failed_run"] is None
     assert set(cell["show"]["solved_run"]) == {"queries", "submissions"}
 
@@ -368,3 +368,18 @@ def test_two_model_ids_in_one_family_fail_loudly(tmp_path):
         make_run(root, m, "c1", 1, ["SELECT 1"], [True])
     with pytest.raises(SystemExit, match="family 'haiku'"):
         summarise.hypotheses(summarise.build_ghosts(summarise.collect(root), "d"))
+
+
+def test_median_wall_seconds_per_cell_comes_from_meta_json(tmp_path):
+    root = tmp_path / "models"
+    m = "claude-haiku-5-5"
+    for n, wall in enumerate([10.0, 40.0, 20.0], start=1):
+        make_run(root, m, "c1", n, ["SELECT 1"], [True])
+        meta = root / m / "c1" / str(n) / "meta.json"
+        meta.write_text(json.dumps({"model_id": m, "broken": False, "exit_state": "ok", "wall_seconds": wall}))
+    data = summarise.collect(root)
+    g = summarise.build_ghosts(data, "d")
+    assert g["cases"]["c1"][m]["wall_seconds_median"] == 20.0
+    md = summarise.summary_md(g, "models", data)
+    assert "median wall seconds (of the cell's runs)" in md
+    assert any(l.startswith("| Claude Haiku 5.5") and l.rstrip().endswith("| 20.0 |") for l in md.splitlines())

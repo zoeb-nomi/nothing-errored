@@ -18,6 +18,19 @@ A family is found when the submission holds at least one of its ids, and found i
 | Claude Sonnet 5.5 (claude-sonnet-5-5) | 5 of 5 | 5 of 5 | 5 of 5 | 4 of 5 | 5 of 5 | 4 of 5 | 5 of 5 | 5 of 5 | 0 of 5 | 0 |
 | Claude Opus 5.5 (claude-opus-5-5) | 5 of 5 | 5 of 5 | 5 of 5 | 5 of 5 | 5 of 5 | 5 of 5 | 5 of 5 | 5 of 5 | 0 of 5 | 7 |
 
+## Timing and effort (from the recorded meta.json files)
+
+| model | wall seconds: median (min to max) | queries per run | queries median | tokens median (input + output + cache read + cache creation) | all four families found |
+|---|---|---|---|---|---|
+| Claude Haiku 5.5 (claude-haiku-5-5) | 58.0 (42.7 to 70.0) | 18, 15, 12, 10, 19 | 15 | 224606 | 5 of 5 |
+| Claude Sonnet 5.5 (claude-sonnet-5-5) | 19.2 (18.7 to 21.1) | 5, 6, 5, 5, 5 | 5 | 49013 | 5 of 5 |
+| Claude Opus 5.5 (claude-opus-5-5) | 51.9 (43.3 to 76.9) | 12, 15, 9, 12, 21 | 12 | 191958 | 5 of 5 |
+
+All four families found in 5 of 5 runs by Claude Haiku 5.5.
+All four families found in 5 of 5 runs by Claude Sonnet 5.5.
+All four families found in 5 of 5 runs by Claude Opus 5.5.
+All four families found in 15 of 15 runs in total.
+
 ## Per run
 
 - claude-haiku-5-5/audit/1 [ok] queries 18; submitted none: no; F1: cv_9707e7, cv_e74665; F2: cv_748591, cv_f7e328; F3: cv_1d2e96, cv_53bc0e, cv_561aa6, cv_82651d, cv_b414eb, cv_ccea47; F4: cv_0745e5, cv_428f9f, cv_bf095d; ids in no family (listed, not judged): cv_92b48f
