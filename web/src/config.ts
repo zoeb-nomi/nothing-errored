@@ -1,12 +1,12 @@
 /** The one place for values that change between private and public. */
 
 /** Replace `{{REPO_URL}}` with the public repository address when it exists. Set at release; the normal build works without it. */
-export const REPO_URL = '{{REPO_URL}}';
+export const REPO_URL = 'https://github.com/zoeb-nomi/nothing-errored';
 
 export const repoIsPublic = (): boolean => !REPO_URL.includes('{{');
 
 /** The public address of the site, for the card and the share tags. Replace before a release build. */
-export const SITE_URL = '{{SITE_URL}}';
+export const SITE_URL = 'https://nothing-errored.zoebnomi.com';
 
 export const siteIsSet = (): boolean => !SITE_URL.includes('{{');
 
