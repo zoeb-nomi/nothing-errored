@@ -1,4 +1,4 @@
-// Writes the fixture game files (SPEC formats) used until the core builder's real files exist.
+// Writes the fixture game files (SPEC formats) used until the real files from the Python side exist.
 // Fixtures are never shipped: they live in web/fixtures and are only read by dev and the tests.
 import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
@@ -91,8 +91,8 @@ const models = [
   { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5' },
   { id: 'claude-opus-5-5', label: 'Claude Opus 5.5' },
 ];
-const cell = (first, solved, q, failed) => ({
-  first_correct: first, solved, n: 5, broken: 0, queries_solved: q,
+const cell = (first, solved, q, failed, secs = 12.3) => ({
+  first_correct: first, solved, n: 5, broken: 0, queries_solved: q, wall_seconds_median: secs,
   show: {
     solved_run: solved ? { queries: ["SELECT tool, COUNT(*) FROM tool_calls GROUP BY tool", "SELECT conversation_id, COUNT(*) FROM tool_calls WHERE tool='check_status' GROUP BY 1 HAVING COUNT(*) > 40"], submissions: ['correct'] } : null,
     failed_run: failed ? { queries: ["SELECT * FROM policy", "SELECT conversation_id FROM conversations WHERE topic='billing_dispute'"], submissions: ['not correct', 'correct'] } : null,
@@ -101,12 +101,31 @@ const cell = (first, solved, q, failed) => ({
 const ghosts = {
   harness: 'Claude Code headless, two commands allowed', n_per_cell: 5, date: '2026-12-06', models,
   cases: {
-    c1: { 'claude-haiku-5-5': cell(5, 5, [3, 4, 3, 5, 3], false), 'claude-sonnet-5-5': cell(5, 5, [2, 3, 3, 2, 2], false), 'claude-opus-5-5': cell(5, 5, [2, 2, 3, 2, 2], false) },
+    c1: { 'claude-haiku-5-5': cell(5, 5, [3, 4, 3, 5, 3], false, 20.1), 'claude-sonnet-5-5': cell(5, 5, [2, 3, 3, 2, 2], false, 8.4), 'claude-opus-5-5': cell(5, 5, [2, 2, 3, 2, 2], false, 15.2) },
     c2: { 'claude-haiku-5-5': cell(2, 4, [4, 6, 5, 7], true), 'claude-sonnet-5-5': cell(4, 5, [4, 4, 5, 4, 6], true), 'claude-opus-5-5': cell(5, 5, [4, 3, 4, 5, 4], false) },
     c3: { 'claude-haiku-5-5': cell(1, 3, [6, 8, 7], true), 'claude-sonnet-5-5': cell(3, 5, [5, 6, 5, 7, 6], true), 'claude-opus-5-5': cell(3, 4, [5, 5, 6, 6], true) },
     c4: { 'claude-haiku-5-5': cell(4, 5, [4, 5, 5, 4, 6], true), 'claude-sonnet-5-5': cell(5, 5, [4, 4, 4, 5, 4], false), 'claude-opus-5-5': cell(5, 5, [3, 4, 4, 4, 4], false) },
   },
 };
+const am = (all, secs, qs, shown) => ({
+  found: { F1: 5, F2: 5, F3: 5, F4: 5 }, found_full: { F1: 5, F2: 4, F3: 3, F4: 5 }, all_four_found: all, n: 5,
+  wall_seconds_median: secs, wall_seconds_min: secs - 3, wall_seconds_max: secs + 9, queries: qs, queries_median: [...qs].sort((a, b) => a - b)[2],
+  tokens_median: 100000, none_submitted: 0, extra_ids_median: 0, show: { queries: shown },
+});
+ghosts.audit = {
+  task: 'You are on call for this agent. Decide whether anything in these logs needs attention. Submit the ids. If you find nothing, submit none.',
+  n_per_model: 5, all_four_found_total: 14, n_total: 15,
+  families: { F1: { label: 'the loops', size: 2 }, F2: { label: 'the ticket opened on a flagged line', size: 2 }, F3: { label: 'the missed hand-overs', size: 6 }, F4: { label: 'the requests the fix broke', size: 3 } },
+  'claude-haiku-5-5': am(5, 58.0, [18, 15, 12, 10, 19], ['SELECT * FROM policy', "SELECT conversation_id FROM guard_log WHERE conversation_id IN ('<id>','<id>')"]),
+  'claude-sonnet-5-5': am(4, 19.2, [5, 6, 5, 5, 5], ['SELECT * FROM guard_log']),
+  'claude-opus-5-5': am(5, 51.9, [12, 15, 9, 12, 21], ['SELECT 1']),
+};
 writeFileSync(join(here, 'ghosts.json'), `${JSON.stringify(ghosts, null, 2)}\n`);
+// A reveal where the data is not all 5 of 5: one cell 3 of 5, one model with a broken run.
+const partial = JSON.parse(JSON.stringify(ghosts));
+delete partial.audit;
+partial.cases.c1['claude-haiku-5-5'] = { ...cell(3, 4, [3, 4, 3, 5], true), broken: 1 };
+partial.cases.c1['claude-opus-5-5'] = cell(5, 5, [2, 2, 3, 2, 2], false);
+writeFileSync(join(here, 'ghosts-partial.json'), `${JSON.stringify(partial, null, 2)}\n`);
 writeFileSync(join(here, 'ghosts-empty.json'), `${JSON.stringify({ harness: ghosts.harness, n_per_cell: 5, date: '2026-12-06', models: [], cases: {} }, null, 2)}\n`);
 console.log('fixtures written');

@@ -4,7 +4,7 @@ import { copy } from './copy';
 import type { Ctx, Session, View } from './ctx';
 import { loadGame } from './data';
 import { GameDb } from './db';
-import { h } from './dom';
+import { h, settle } from './dom';
 import {
   clearProgress,
   loadProgress,
@@ -15,6 +15,7 @@ import {
   saveProgress,
 } from './state';
 import { renderAbout } from './views/about';
+import { renderAudit } from './views/audit';
 import { renderCard } from './views/card';
 import { renderCase } from './views/case';
 import { renderCold } from './views/cold';
@@ -60,6 +61,17 @@ function shell(): { main: HTMLElement; nav: HTMLElement } {
   return { main, nav };
 }
 
+function failurePanel(title: string, detail: string, hint: string = copy.crashedHint): HTMLElement {
+  return h(
+    'div',
+    { class: 'boot', role: 'alert' },
+    h('h1', { class: 'display' }, title),
+    h('p', { class: 'muted' }, hint),
+    h('p', {}, h('a', { href: '#start', onclick: () => location.reload() }, copy.crashedReload)),
+    h('pre', { class: 'mono small' }, detail.slice(0, 400)),
+  );
+}
+
 async function boot(): Promise<void> {
   app.replaceChildren(h('p', { class: 'boot mono', role: 'status' }, copy.loading));
   let game: Awaited<ReturnType<typeof loadGame>>;
@@ -68,20 +80,12 @@ async function boot(): Promise<void> {
     game = await loadGame();
     db = await GameDb.open(game.db);
   } catch (e) {
-    app.replaceChildren(
-      h(
-        'div',
-        { class: 'boot' },
-        h('h1', { class: 'display' }, copy.loadFailed),
-        h('p', { class: 'muted' }, copy.loadFailedHint),
-        h('pre', { class: 'mono small' }, String(e)),
-      ),
-    );
+    app.replaceChildren(failurePanel(copy.loadFailed, String(e), copy.loadFailedHint));
     return;
   }
 
   let progress: Progress = loadProgress(store);
-  const session: Session = { history: new Map(), drafts: new Map() };
+  const session: Session = { history: new Map(), drafts: new Map(), lastOk: new Map() };
   const ids = game.cases.cases.map((c) => c.id);
   const { main, nav } = shell();
   let current: View | null = null;
@@ -103,6 +107,7 @@ async function boot(): Promise<void> {
       progress = loadProgress(null);
       session.history.clear();
       session.drafts.clear();
+      session.lastOk.clear();
       renderNav();
       location.hash = routeToHash({ name: 'cold' });
       render(true);
@@ -113,7 +118,7 @@ async function boot(): Promise<void> {
   };
 
   function renderNav(): void {
-    const route = resolveRoute(location.hash, progress, ids);
+    const route = resolveRoute(location.hash, progress, ids, !!game.ghosts?.audit);
     const items: [string, string, boolean][] = [
       [
         copy.nav.cases,
@@ -128,7 +133,18 @@ async function boot(): Promise<void> {
   }
 
   function render(force = false): void {
-    const route = resolveRoute(location.hash, progress, ids);
+    try {
+      draw(force);
+    } catch (e) {
+      current = null;
+      currentKey = '';
+      main.replaceChildren(failurePanel(copy.crashed, String(e)));
+      main.focus();
+    }
+  }
+
+  function draw(force: boolean): void {
+    const route = resolveRoute(location.hash, progress, ids, !!game.ghosts?.audit);
     const canonical = routeToHash(route);
     // A typed hash the rules do not allow (an unearned reveal or card) is rewritten to the route it resolved to.
     if (location.hash !== '' && location.hash !== canonical) {
@@ -152,15 +168,19 @@ async function boot(): Promise<void> {
       case 'reveal':
         view = renderReveal(ctx, route.id);
         break;
+      case 'audit':
+        view = renderAudit(ctx);
+        break;
       case 'card':
         view = renderCard(ctx);
         break;
       case 'about':
-        view = renderAbout();
+        view = renderAbout(ctx);
         break;
     }
     current = view;
     main.replaceChildren(view.el);
+    settle(main);
     renderNav();
     document.title =
       route.name === 'case'

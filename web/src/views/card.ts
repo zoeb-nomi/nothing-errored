@@ -2,11 +2,13 @@ import {
   buildCard,
   type CardFormat,
   canvasToBlob,
+  cardLines,
   cardText,
   drawCard,
   FORMAT_SIZE,
   loadCardFonts,
 } from '../card';
+import { SITE_URL, siteIsSet } from '../config';
 import { copy } from '../copy';
 import type { Ctx, View } from '../ctx';
 import { announce, h } from '../dom';
@@ -14,9 +16,9 @@ import { routeToHash } from '../state';
 import { aboutSection } from './about';
 
 export function renderCard(ctx: Ctx): View {
-  const data = buildCard(ctx.game.cases.cases, ctx.progress(), ctx.game.ghosts);
-  const url = `${location.origin}${location.pathname}`;
-  const text = cardText(data, url);
+  const site = siteIsSet() ? SITE_URL : `${location.host}${location.pathname}`;
+  const data = buildCard(ctx.game.cases.cases, ctx.progress(), ctx.game.ghosts, site);
+  const text = cardText(data);
   let format: CardFormat = window.matchMedia('(max-width: 700px)').matches ? 'tall' : 'wide';
 
   const canvas = h('canvas', {
@@ -29,9 +31,38 @@ export function renderCard(ctx: Ctx): View {
 
   async function draw(): Promise<void> {
     await loadCardFonts().catch(() => undefined);
-    drawCard(canvas, data, format, url);
+    drawCard(canvas, data, format);
   }
   void draw();
+
+  // On a phone the preview is real text laid out for the screen; the saved image is drawn separately.
+  const lines = cardLines(data);
+  const measureLines = lines.slice(0, -1);
+  const html = h(
+    'div',
+    { class: 'card-html', 'data-testid': 'card-html' },
+    h('div', { class: 'ch-top mono' }, h('span', {}, 'Nothing Errored'), h('span', {}, 'A SQL mystery')),
+    h(
+      'div',
+      { class: 'ch-head' },
+      h('span', { class: 'ch-rule', 'aria-hidden': 'true' }),
+      h(
+        'p',
+        { class: 'ch-big' },
+        h('b', {}, `${data.solved} of ${data.total}`),
+        ' ',
+        h('span', {}, 'cases solved'),
+      ),
+    ),
+    h('p', { class: 'ch-sub mono' }, copy.card.sub(data.without, data.withHints)),
+    h(
+      'div',
+      { class: 'ch-measures' },
+      measureLines.map((l) => h('p', {}, l)),
+    ),
+    h('p', { class: 'ch-foot' }, lines[lines.length - 1]),
+    h('p', { class: 'ch-site mono' }, `${copy.card.name}, ${data.site}`),
+  );
 
   const mkFmt = (f: CardFormat, label: string): HTMLButtonElement => {
     const b = h(
@@ -85,7 +116,7 @@ export function renderCard(ctx: Ctx): View {
   const area = h('textarea', {
     class: 'textcopy mono',
     readonly: true,
-    rows: '9',
+    rows: '8',
     id: 'card-text',
     'aria-labelledby': 'card-text-l',
   });
@@ -110,7 +141,7 @@ export function renderCard(ctx: Ctx): View {
     h(
       'div',
       { class: 'card-grid' },
-      h('div', { class: 'card-preview' }, canvas),
+      h('div', { class: 'card-preview' }, canvas, html),
       h(
         'div',
         { class: 'card-side' },
@@ -127,7 +158,7 @@ export function renderCard(ctx: Ctx): View {
         h('p', {}, h('a', { class: 'tl', href: routeToHash({ name: 'cold' }) }, copy.card.top)),
       ),
     ),
-    aboutSection(),
+    aboutSection('h2', ctx),
   );
   return { el, focus: title };
 }

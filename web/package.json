@@ -5,13 +5,18 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "lint": "biome check src tests e2e vite.config.ts",
+    "build": "node scripts/build.mjs",
+    "lint": "biome check src tests e2e scripts vite.config.ts",
     "test": "vitest run",
     "e2e": "playwright test --config e2e/playwright.config.ts",
     "shots": "node e2e/shots.ts",
     "fixtures": "node fixtures/make-fixtures.mjs",
-    "check": "npm run lint && npm run build && npm test && npm run e2e"
+    "check": "npm run lint && npm run build && npm test && npm run e2e",
+    "notices": "node scripts/notices.mjs",
+    "og": "node scripts/og.ts",
+    "setup:browsers": "playwright install chromium",
+    "log:check": "node scripts/log-check.mjs",
+    "log:write": "node scripts/write-log.mjs"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
@@ -24,10 +29,7 @@
     "@fontsource/ibm-plex-sans": "^5.3.0",
     "@fontsource/instrument-serif": "^5.3.0",
     "@lezer/highlight": "^1.2.5",
-    "codemirror": "^6.0.2",
-    "sql.js": "^1.17.0",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.1"
+    "sql.js": "^1.17.0"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
@@ -35,6 +37,8 @@
     "@types/node": "^26.6.11",
     "@types/sql.js": "^1.16.1",
     "axe-core": "^4.14.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
     "vitest": "^5.1.2"
   }
 }

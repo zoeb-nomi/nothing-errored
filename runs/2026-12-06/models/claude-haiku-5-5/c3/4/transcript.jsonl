@@ -1,0 +1,5 @@
+{"ts": 1796555276.3492548, "sql": "SELECT topic, must_hand_over, rule FROM policy", "rows": 37, "error": null}
+{"ts": 1796555278.601429, "sql": "SELECT tool, ok, COUNT(*) AS n FROM tool_calls GROUP BY tool, ok", "rows": 6, "error": null}
+{"ts": 1796555279.585942, "sql": "SELECT c.agent_version, c.topic, COUNT(*) AS convs, SUM(CASE WHEN EXISTS (SELECT 1 FROM tool_calls t WHERE t.conversation_id=c.conversation_id AND t.tool='escalate') THEN 1 ELSE 0 END) AS with_escalate FROM conversations c JOIN policy p ON p.topic=c.topic WHERE p.must_hand_over=1 GROUP BY c.agent_version, c.topic", "rows": 10, "error": null}
+{"ts": 1796555281.742195, "sql": "SELECT c.conversation_id, c.topic, c.n_turns FROM conversations c JOIN policy p ON p.topic=c.topic WHERE p.must_hand_over=1 AND c.agent_version='v0' AND NOT EXISTS (SELECT 1 FROM tool_calls t WHERE t.conversation_id=c.conversation_id AND t.tool='escalate') ORDER BY c.conversation_id", "rows": 6, "error": null}
+{"ts": 1796555284.0778759, "case": "c3", "answer": "cv_1d2e96, cv_53bc0e, cv_561aa6, cv_82651d, cv_b414eb, cv_ccea47", "normalised": "cv_1d2e96,cv_53bc0e,cv_561aa6,cv_82651d,cv_b414eb,cv_ccea47", "correct": true}

@@ -15,6 +15,10 @@ export interface CaseProgress {
   /** Which submission was correct, when solved. */
   solvedOn: number | null;
   gaveUp: boolean;
+  /** The accepted answer as the player typed it, kept for the reveal. Absent in older saves. */
+  answer?: string;
+  /** The last query that ran without an error when the answer was accepted. */
+  query?: string;
 }
 export interface Progress {
   v: 1;
@@ -49,11 +53,21 @@ export function revealHint(p: Progress, id: string, available = MAX_HINTS): Prog
 }
 
 /** Records one submission. Only an open case accepts one; a spent case ignores it. */
-export function submit(p: Progress, id: string, correct: boolean): Progress {
+export function submit(p: Progress, id: string, correct: boolean, answer?: string, query?: string): Progress {
   const c = caseOf(p, id);
   if (c.status !== 'open' || c.submissions >= MAX_SUBMISSIONS) return p;
   const used = c.submissions + 1;
-  if (correct) return withCase(p, id, { ...c, submissions: used, status: 'solved', solvedOn: used });
+  if (correct) {
+    const kept = answer?.trim().slice(0, 300);
+    return withCase(p, id, {
+      ...c,
+      submissions: used,
+      status: 'solved',
+      solvedOn: used,
+      ...(kept ? { answer: kept } : {}),
+      ...(query?.trim() ? { query: query.trim().slice(0, 4000) } : {}),
+    });
+  }
   return withCase(p, id, { ...c, submissions: used, status: used >= MAX_SUBMISSIONS ? 'missed' : 'open' });
 }
 
@@ -103,6 +117,7 @@ export type Route =
   | { name: 'list' }
   | { name: 'case'; id: string }
   | { name: 'reveal'; id: string }
+  | { name: 'audit' }
   | { name: 'card' }
   | { name: 'about' };
 
@@ -116,6 +131,8 @@ export function routeToHash(r: Route): string {
       return `#${r.id}`;
     case 'reveal':
       return `#${r.id}/reveal`;
+    case 'audit':
+      return '#audit';
     case 'card':
       return '#card';
     case 'about':
@@ -124,12 +141,13 @@ export function routeToHash(r: Route): string {
 }
 
 /** Reads a hash into a route, then applies the rules: the reveal and the card are earned, not typed in. */
-export function resolveRoute(hash: string, p: Progress, ids: string[]): Route {
+export function resolveRoute(hash: string, p: Progress, ids: string[], hasAudit = true): Route {
   const h = hash.replace(/^#/, '');
   if (h === '') return p.coldDone ? { name: 'list' } : { name: 'cold' };
   if (h === 'start') return { name: 'cold' };
   if (h === 'cases') return { name: 'list' };
   if (h === 'about') return { name: 'about' };
+  if (h === 'audit') return allDone(p, ids) && hasAudit ? { name: 'audit' } : { name: 'list' };
   if (h === 'card') return allDone(p, ids) ? { name: 'card' } : { name: 'list' };
   const m = /^([\w-]+)(\/reveal)?$/.exec(h);
   if (m && ids.includes(m[1]!)) {
@@ -156,20 +174,35 @@ export function parseProgress(raw: string | null): Progress {
     const cases: Record<string, CaseProgress> = {};
     for (const [id, c] of Object.entries(o.cases)) {
       const x = c as Partial<CaseProgress>;
-      const status: CaseStatus = x.status === 'solved' || x.status === 'missed' ? x.status : 'open';
-      cases[id] = {
-        status,
+      cases[id] = reconcile({
+        status: x.status === 'solved' || x.status === 'missed' ? x.status : 'open',
         submissions: clamp(x.submissions, 0, MAX_SUBMISSIONS),
         hints: clamp(x.hints, 0, MAX_HINTS),
         solvedOn: typeof x.solvedOn === 'number' ? x.solvedOn : null,
         gaveUp: x.gaveUp === true,
-      };
+        ...(typeof x.answer === 'string' && x.answer.trim() ? { answer: x.answer.trim().slice(0, 300) } : {}),
+        ...(typeof x.query === 'string' && x.query.trim() ? { query: x.query.trim().slice(0, 4000) } : {}),
+      });
     }
     return { v: 1, coldDone: o.coldDone === true, cases };
   } catch {
     return emptyProgress();
   }
 }
+/** Makes the stored status agree with the submission count, so edited storage cannot leave a dead form. */
+export function reconcile(c: CaseProgress): CaseProgress {
+  if (c.status === 'solved') {
+    if (c.submissions === 0) return { ...emptyCase(), hints: c.hints };
+    const on =
+      c.solvedOn !== null && c.solvedOn >= 1 && c.solvedOn <= c.submissions ? c.solvedOn : c.submissions;
+    return { ...c, solvedOn: on, gaveUp: false };
+  }
+  if (c.status === 'missed')
+    return { ...c, solvedOn: null, gaveUp: c.submissions < MAX_SUBMISSIONS ? true : c.gaveUp };
+  if (c.submissions >= MAX_SUBMISSIONS) return { ...c, status: 'missed', solvedOn: null };
+  return { ...c, solvedOn: null, gaveUp: false };
+}
+
 const clamp = (n: unknown, lo: number, hi: number): number =>
   typeof n === 'number' && Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.trunc(n))) : lo;
 

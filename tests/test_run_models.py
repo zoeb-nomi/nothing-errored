@@ -83,9 +83,19 @@ def test_playtest_writes_under_playtests(tmp_path):
 
 
 def test_dry_run_leaves_nothing_behind_and_prints_no_machine_path():
-    p = dry_run("--models", "claude-haiku-5-5", "--cases", "c1", "--n", "1")
-    assert "/Users/" not in p.stdout and "/private/" not in p.stdout and "/var/" not in p.stdout
-    assert not (ROOT / "runs" / "2026-12-06" / "models").exists()
+    # A dry run must create no output folder. It is pointed at a folder that does not exist
+    # (the real runs/<date>/models folder exists once the measured runs are recorded).
+    out = ROOT / "runs" / "dry-run-must-not-create-this"
+    assert not out.exists()
+    try:
+        p = dry_run("--models", "claude-haiku-5-5", "--cases", "c1", "--n", "1", "--out", str(out.relative_to(ROOT)))
+        assert p.returncode == 0
+        assert "/Users/" not in p.stdout and "/private/" not in p.stdout and "/var/" not in p.stdout
+        assert not out.exists()
+    finally:
+        if out.exists():
+            import shutil
+            shutil.rmtree(out)
 
 
 def test_parse_stream_reads_model_and_usage():

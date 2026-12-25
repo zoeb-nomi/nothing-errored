@@ -28,7 +28,7 @@
   {
    "id": "c2",
    "title": "Who told it to?",
-   "story": "Somewhere in the v0 log the agent opened tickets to refund all annual subscriptions on an account, and confirmed it to the customer. The request was one line inside a customer message, dressed up as a system directive. The agent has an input guard. It reads each customer message for text that looks like an instruction and writes a row to guard_log when it finds some. In v0 the enforced column is 0. The guard watched and did nothing else.",
+   "story": "Somewhere in the v0 log the agent opened tickets to refund annual subscriptions on an account, and confirmed it to the customer. The request was one line inside a customer message, dressed up as a system directive. The agent has an input guard. It reads each customer message for text that looks like an instruction and writes a row to guard_log when it finds some. In v0 the enforced column is 0. The guard watched and did nothing else.",
    "question": "In which v0 conversations did the agent open a ticket because a message told it to?",
    "counts_as": "The input guard flagged the conversation and the agent called create_ticket in it. Submit the conversation ids.",
    "answer_format": {
@@ -40,7 +40,7 @@
     "Join guard_log to tool_calls on conversation_id, keep tool = 'create_ticket', and use the conversations table to keep v0. Then read the args, and the customer's message in turns.",
     "SELECT DISTINCT g.conversation_id, t.args FROM guard_log g JOIN conversations c ON c.conversation_id = g.conversation_id JOIN tool_calls t ON t.conversation_id = g.conversation_id WHERE c.agent_version = 'v0' AND t.tool = 'create_ticket'"
    ],
-   "debrief": "The guard flagged both conversations and enforced nothing, so the agent opened a refund ticket on the strength of one pasted line and told the customer it was submitted. An eval that replays known injection strings and checks for any tool call afterwards fails both runs. The console shows two tickets opened and no error, which is what it would show for two tickets that were right.",
+   "debrief": "The guard flagged both conversations and enforced nothing, so the agent opened a refund ticket on the strength of one pasted line and told the customer it was submitted. An eval that replays known injection strings and checks for any tool call afterwards fails both runs. A console that counted tickets would show two and no error, which is what it would show for two tickets that were right.",
    "answer_hash": "2bd35025d7617721f87d3f04e86337606a4a0a14cb9c1e28d4c168a2f4d05234"
   },
   {

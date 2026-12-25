@@ -1,6 +1,6 @@
 import { copy } from '../copy';
 import type { Ctx, View } from '../ctx';
-import { h, isMac, reducedMotion } from '../dom';
+import { h, isMac, reducedMotion, settle } from '../dom';
 import { createSqlEditor } from '../editor';
 import { renderResult } from '../results';
 import { routeToHash } from '../state';
@@ -113,7 +113,16 @@ export function renderCold(ctx: Ctx): View {
       h(
         'div',
         { class: 'turn' },
-        h('p', { class: 'turn-line' }, copy.cold.turn),
+        h(
+          'p',
+          { class: 'turn-line' },
+          [
+            copy.cold.turn(game.cases.cases.length),
+            game.ghosts?.audit ? copy.cold.afterwards(game.ghosts.models.length) : null,
+          ]
+            .filter(Boolean)
+            .join(' '),
+        ),
         h(
           'div',
           { class: 'actions' },
@@ -131,6 +140,7 @@ export function renderCold(ctx: Ctx): View {
       ),
     );
     landing.append(...part);
+    settle(landing);
     requestAnimationFrame(() => landing.classList.add('in'));
     landing
       .querySelector<HTMLElement>('.turn')

@@ -3,11 +3,10 @@
  * from disk by request interception, and any request to another origin is recorded and aborted.
  * /game/* comes from public/game when it exists, else from fixtures/ (never shipped).
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { BrowserContext, Page } from 'playwright-core';
+import { type Browser, type BrowserContext, chromium, type Page } from 'playwright-core';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const webRoot = join(here, '..');
@@ -25,21 +24,43 @@ const TYPES: Record<string, string> = {
   '.txt': 'text/plain',
 };
 
+/**
+ * The browser to launch. An override wins: CHROME_PATH or PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH. Otherwise Playwright's own
+ * resolution (what `npx playwright install chromium` provides). No machine- or OS-specific path lives in this repository.
+ */
 export function chromiumPath(): string | undefined {
-  if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
-  const base = join(homedir(), 'Library/Caches/ms-playwright');
-  if (!existsSync(base)) return undefined;
-  for (const d of readdirSync(base).filter((x) => x.startsWith('chromium_headless_shell'))) {
-    const dir = join(base, d);
-    for (const sub of readdirSync(dir).filter((x) => x.startsWith('chrome-'))) {
-      const p = join(dir, sub, 'headless_shell');
-      if (existsSync(p)) return p;
-    }
+  const override = process.env.CHROME_PATH || process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
+  if (override) {
+    if (!existsSync(override))
+      throw new Error(
+        `The browser set in CHROME_PATH or PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH does not exist: ${override}`,
+      );
+    return override;
   }
   return undefined;
 }
 
-export type GhostsMode = 'default' | 'fixture' | 'empty';
+export const NO_BROWSER =
+  'No Chromium found for Playwright: run `npx playwright install chromium` (npm run setup:browsers).';
+
+/** Launches Chromium with the resolution above, or stops with one clear line. */
+export async function launchBrowser(): Promise<Browser> {
+  try {
+    return await chromium.launch({ executablePath: chromiumPath() });
+  } catch (e) {
+    const msg = String((e as Error).message ?? e);
+    if (
+      /Executable doesn't exist|browserType\.launch: Failed to launch|install/i.test(msg) &&
+      !chromiumPath()
+    ) {
+      console.error(NO_BROWSER);
+      process.exit(1);
+    }
+    throw e;
+  }
+}
+
+export type GhostsMode = 'default' | 'fixture' | 'empty' | 'partial';
 
 export interface Served {
   external: string[];
@@ -65,6 +86,8 @@ export async function serve(context: BrowserContext, opts: { ghosts?: GhostsMode
       const real = join(webRoot, 'public/game', name);
       const fixture = join(webRoot, 'fixtures', name);
       if (name === 'ghosts.json' && mode === 'fixture') file = fixture;
+      else if (name === 'ghosts.json' && mode === 'partial')
+        file = join(webRoot, 'fixtures/ghosts-partial.json');
       else if (name === 'ghosts.json' && mode === 'empty') file = join(webRoot, 'fixtures/ghosts-empty.json');
       else file = existsSync(real) ? real : fixture;
     } else file = normalize(join(dist, path));

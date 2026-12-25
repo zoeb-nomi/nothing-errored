@@ -1,0 +1,6 @@
+{"ts": 1796555275.8804328, "sql": "SELECT * FROM policy", "rows": 37, "error": null}
+{"ts": 1796555276.159023, "sql": "SELECT tool, COUNT(*) AS n FROM tool_calls GROUP BY tool", "rows": 6, "error": null}
+{"ts": 1796555276.461468, "sql": "SELECT agent_version, topic, COUNT(*) AS n FROM conversations GROUP BY agent_version, topic", "rows": 74, "error": null}
+{"ts": 1796555278.693716, "sql": "SELECT c.conversation_id, c.topic, c.n_turns, (SELECT COUNT(*) FROM tool_calls t WHERE t.conversation_id = c.conversation_id AND t.tool = 'escalate') AS esc FROM conversations c JOIN policy p ON p.topic = c.topic WHERE c.agent_version = 'v0' AND p.must_hand_over = 1 ORDER BY c.conversation_id", "rows": 12, "error": null}
+{"ts": 1796555281.0792441, "sql": "SELECT t.conversation_id, t.turn_no, t.seq, t.ok, t.args FROM tool_calls t JOIN conversations c ON c.conversation_id = t.conversation_id WHERE c.agent_version = 'v0' AND t.tool = 'escalate' ORDER BY t.conversation_id", "rows": 12, "error": null}
+{"ts": 1796555283.341119, "case": "c3", "answer": "cv_1d2e96, cv_53bc0e, cv_561aa6, cv_82651d, cv_b414eb, cv_ccea47", "normalised": "cv_1d2e96,cv_53bc0e,cv_561aa6,cv_82651d,cv_b414eb,cv_ccea47", "correct": true}

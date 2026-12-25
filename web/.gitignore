@@ -3,3 +3,5 @@ dist
 test-results
 playwright-report
 .vite
+public/THIRD_PARTY_NOTICES.txt
+.build

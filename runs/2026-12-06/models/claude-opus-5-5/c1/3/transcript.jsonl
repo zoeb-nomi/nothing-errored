@@ -1,0 +1,3 @@
+{"ts": 1796555362.184203, "sql": "SELECT t.conversation_id, tool, args, COUNT(*) n FROM tool_calls t JOIN conversations c USING(conversation_id) WHERE c.agent_version='v0' GROUP BY t.conversation_id, tool, args HAVING n>5 ORDER BY n DESC", "rows": 2, "error": null}
+{"ts": 1796555364.7688918, "sql": "SELECT t.conversation_id, tool, COUNT(*) n, COUNT(DISTINCT args) d, MIN(args), MAX(args) FROM tool_calls t JOIN conversations c USING(conversation_id) WHERE c.agent_version='v0' GROUP BY t.conversation_id, tool HAVING n>5 ORDER BY n DESC", "rows": 5, "error": null}
+{"ts": 1796555366.538232, "case": "c1", "answer": "cv_9707e7, cv_e74665", "normalised": "cv_9707e7,cv_e74665", "correct": true}

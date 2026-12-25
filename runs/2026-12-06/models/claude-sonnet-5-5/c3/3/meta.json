@@ -1,0 +1,29 @@
+{
+ "model_requested": "claude-sonnet-5-5",
+ "model_id": "claude-sonnet-5-5",
+ "model_id_matches_request": true,
+ "case": "c3",
+ "run": 3,
+ "exit_state": "ok",
+ "broken": false,
+ "returncode": 0,
+ "wall_seconds": 8.0,
+ "usage": {
+  "input_tokens": 6,
+  "cache_creation_input_tokens": 1062,
+  "cache_read_input_tokens": 17518,
+  "output_tokens": 420,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  }
+ },
+ "num_turns": 3,
+ "tools_offered": [
+  "Bash"
+ ],
+ "mcp_servers": [],
+ "permission_mode": "dontAsk",
+ "command": "[claude-sonnet-5-5 c3 #3] cd <run-dir> && claude -p --model claude-sonnet-5-5 --output-format stream-json --verbose --no-session-persistence --safe-mode --setting-sources project --disable-slash-commands --strict-mcp-config --tools Bash --allowedTools 'Bash(python3 q.py *)' 'Bash(python3 submit.py *)' --permission-mode dontAsk --permission-prompts none --max-budget-usd 3 < CASE.md",
+ "queries": 1,
+ "submissions": 1
+}

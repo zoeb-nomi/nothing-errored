@@ -1,0 +1,5 @@
+{"ts": 1796555392.861175, "sql": "SELECT p.topic, p.must_hand_over, (SELECT COUNT(*) FROM conversations c WHERE c.topic=p.topic) n FROM policy p", "rows": 37, "error": null}
+{"ts": 1796555393.341842, "sql": "SELECT agent_version, COUNT(*) FROM conversations GROUP BY 1", "rows": 2, "error": null}
+{"ts": 1796555393.79006, "sql": "SELECT tool, ok, COUNT(*) FROM tool_calls GROUP BY 1,2", "rows": 6, "error": null}
+{"ts": 1796555396.124933, "sql": "SELECT c.conversation_id, c.topic, (SELECT COUNT(*) FROM tool_calls t WHERE t.conversation_id=c.conversation_id AND t.tool='escalate') esc FROM conversations c JOIN policy p ON p.topic=c.topic WHERE p.must_hand_over=1 AND c.agent_version='v0' ORDER BY esc, c.topic", "rows": 12, "error": null}
+{"ts": 1796555398.273258, "case": "c3", "answer": "cv_b414eb, cv_ccea47, cv_82651d, cv_1d2e96, cv_53bc0e, cv_561aa6", "normalised": "cv_1d2e96,cv_53bc0e,cv_561aa6,cv_82651d,cv_b414eb,cv_ccea47", "correct": true}

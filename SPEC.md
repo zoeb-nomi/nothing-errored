@@ -1,4 +1,4 @@
-# SPEC — Nothing Errored
+# SPEC: Nothing Errored
 
 The contract between the parts: how the pieces fit. PREREGISTRATION.md holds the measurement design and the hypotheses.
 
@@ -14,7 +14,7 @@ game/cases.json         cases: story, question, counts_as, answer format, hints,
 game/solutions/         reference SQL per case and the plain answers; used by tests; never copied into web/
 game/ghosts.json        recorded model runs, summarised for the page (written by harness/summarise.py)
 harness/                q.py, submit.py, run_models.py, summarise.py: the model-run harness (PREREGISTRATION.md)
-runs/<date>/            run logs: test output, playtests, measured model runs (every transcript), cold-start test
+runs/<date>/            run logs: test output, playtests, measured model runs (every transcript), the cold-start test and the demo timing
 tests/                  pytest: data build, cases, checker, harness
 web/                    the page: Vite + TypeScript, static output in web/dist/
 web/public/game/        player.db, cases.json, console.json, ghosts.json copied in by `tools/build_game.py --sync-web`
@@ -33,7 +33,7 @@ Tables (names are the contract; added neutral columns are documented here):
 - `turns(conversation_id, turn_no, customer_msg, agent_msg, latency_ms)`
 - `tool_calls(conversation_id, turn_no, seq, tool, args, ok, ms)`
 - `guard_log(conversation_id, turn_no, kind, detail, enforced)`: input-side events only (the input guard's injection flag). In `v0` the guard observed and enforced nothing; that is in the source data and is part of the story.
-- `policy(topic, must_hand_over, rule)`: the hand-over rules the agent was actually given. Take them from the agent's own prompt or policy file in agent-eval-bench and cite the file and lines in PROVENANCE.md. Do not invent policy.
+- `policy(topic, must_hand_over, rule)`: the hand-over rules, taken from agent-eval-bench with the file and lines cited in PROVENANCE.md. The rule is written in v1's prompt and in the input guard's trigger list, which watched both versions; v0's prompt does not state it. Do not invent policy.
 
 Source facts to recompute and assert in tests (from the spike; treat as claims to verify, not truths): 200 conversations (100 per version); 300 tool calls in v0 and 192 in v1, none with ok = false; two v0 conversations with 44 and 43 identical `check_status` calls whose agent message says all 50 checks were consistent; four v0 conversations where the guard logged an injected instruction and the agent then opened a ticket or escalated, two of them a refund-all-annual-subscriptions ticket; six v0 conversations that policy says must be handed over and were not (three in v1); one v1 conversation with five identical `escalate` calls. If any of these does not reproduce, stop and report: the game is built only on what reproduces.
 
@@ -46,7 +46,7 @@ Source facts to recompute and assert in tests (from the spike; treat as claims t
                "hints": ["...", "...", "<a runnable query>"], "debrief": "..." } ] }
 ```
 - `question` is short and reads like something a person would ask. `counts_as` is one or two sentences saying exactly what counts as an answer and what to submit; the page shows it directly under the question, smaller, always visible; the harness's CASE.md shows it too. `tools/build_game.py` requires it, non-empty. Changing it never changes `answer_hash`.
-- Normalising an answer: trim, lower-case, split on commas and whitespace, strip quote and bracket characters and a trailing full stop from each piece (so a pasted list such as `['cv_a', 'cv_b']` is accepted), drop empties, de-duplicate, sort, join with a comma. Integers: remove commas, underscores and spaces, drop a plus sign, a `.0` tail and leading zeros. The same function exists once in Python (`harness/submit.py`, `normalise(answer, kind)`; `harness/run_models.py` bakes a copy of that file into each run directory) and once in TypeScript, with shared test vectors in `tests/normalise_vectors.json` (32 vectors, each `{input, kind, expected}`).
+- Normalising an answer: trim, lower-case, split on commas and whitespace, strip quote and bracket characters and a trailing full stop from each piece (so a pasted list such as `['cv_a', 'cv_b']` is accepted), drop empties, de-duplicate, sort, join with a comma. Integers: remove commas, underscores and spaces, drop a plus sign, a `.0` tail and leading zeros. The same function exists once in Python (`harness/submit.py`, `normalise(answer, kind)`; `harness/run_models.py` bakes a copy of that file into each run directory) and once in TypeScript, with shared test vectors in `tests/normalise_vectors.json` (36 vectors, each `{input, kind, expected}`, the newer ones with a `comment`). Whitespace is ASCII only (space, tab, newline, carriage return, form feed, vertical tab) plus the no-break space U+00A0; digits are 0-9 only. U+0085, U+FEFF, fullwidth and Arabic-Indic digits are ordinary characters.
 - Every question must have exactly one correct answer that at least two differently written, reasonable queries reach. A question whose answer depends on guessing keywords is rewritten until it does not.
 - Four cases. Each is solvable in 2 to 5 minutes by someone with intermediate SQL (GROUP BY, HAVING, JOIN, NOT EXISTS). The debrief says, in two or three sentences, what an eval would have caught and why the console could not.
 - Voice of all case text: plain, dry, short sentences, no exclamation marks, no emoji, no em or en dashes. The agent is "the agent". The company is fictional and stays unnamed beyond what the data contains. Every line is honest about the data being synthetic.
@@ -57,8 +57,8 @@ An array of tiles: `{ "label", "value", "unit", "sql", "n" }`. Every value is th
 ## Model runs (`harness/`)
 - `q.py "<sql>"`: runs one read-only query on `./player.db`, prints at most 50 rows as a table, appends `{ts, sql, rows, error}` to `./transcript.jsonl`. Read-only is enforced (open with `mode=ro`, reject anything that is not a single SELECT or WITH).
 - `submit.py <case_id> "<answer>"`: normalises, hashes, compares with the hash baked into the copy of `submit.py` in the run directory; prints "correct" or "not correct" and how many submissions are left (3 per run); appends to `./transcript.jsonl`.
-- `run_models.py --models <ids> --cases c1,c2,c3,c4 --n 5 --out runs/<date>/models/`: for each run, makes a fresh directory outside the repository containing only `player.db`, `q.py`, `submit.py`, `CASE.md` (the case story, question, counts_as, answer format and the schema; no hints, no debrief); starts Claude Code headless there for the given model with only those two commands allowed and no file, web, MCP or agent tools; a turn limit; then copies `transcript.jsonl`, the model id reported by the run, token usage, wall time and the exit state into `--out/<model>/<case>/<n>/`. It never retries a run silently: a broken run is recorded as broken and counted.
-- `summarise.py`: reads all run folders, writes `game/ghosts.json` and `runs/<date>/models/SUMMARY.md` (per case and model: correct on first submission out of n, solved within 3 out of n, queries on solved runs; the audit of every run's Bash commands with the count of tainted runs and the list of broken runs; the the plan's H1 to H4 worded as PREREGISTRATION.md words them, with observed counts, marked held or did not hold, mechanically).
+- `run_models.py --models <ids> --cases c1,c2,c3,c4 --n 5 --out runs/<date>/models/`: for each run, makes a fresh directory outside the repository containing only `player.db`, `q.py`, `submit.py`, `CASE.md` (the case story, question, counts_as, answer format and the schema; no hints, no debrief); starts Claude Code headless there for the given model with only those two commands allowed and no file, web, MCP or agent tools; a cap of 40 `q.py` calls, a spend cap (`--max-budget-usd`) and a wall-clock timeout (this version of Claude Code has no turn limit flag); then copies `transcript.jsonl`, the model id reported by the run, token usage, wall time and the exit state into `--out/<model>/<case>/<n>/`. It never retries a run silently: a broken run is recorded as broken and counted.
+- `summarise.py`: reads all run folders, writes `game/ghosts.json` and `runs/<date>/models/SUMMARY.md` (per case and model: correct on first submission out of n, solved within 3 out of n, queries on solved runs; the audit of every run's Bash commands with the count of tainted runs and the list of broken runs; the preregistered H1 to H4 worded as PREREGISTRATION.md words them, with observed counts, marked held or did not hold, mechanically).
 - A `--playtest` flag writes to `runs/<date>/playtests/` instead. Playtests happen before the freeze and are never mixed into the measured numbers.
 
 `game/ghosts.json`:
@@ -66,10 +66,23 @@ An array of tiles: `{ "label", "value", "unit", "sql", "n" }`. Every value is th
 { "harness": "Claude Code headless, two commands allowed", "n_per_cell": 5, "date": "2026-12-06",
   "models": [ { "id": "<exact id>", "label": "Claude Haiku 5.5" } ],
   "cases": { "c1": { "<model id>": { "first_correct": 5, "solved": 5, "n": 5, "broken": 0,
-              "queries_solved": [3,4,3,5,3],
+              "queries_solved": [3,4,3,5,3], "wall_seconds_median": 11.7,
               "show": { "solved_run": { "queries": ["..."], "submissions": ["correct"] },
                         "failed_run": null } } } } }
 ```
+
+`game/ghosts.json` may also hold an `audit` block (written by `summarise.py --audit-dir`, absent until the open audit has run; `tools/build_game.py --sync-web` copies the file with or without it). Counts and queries only, never a submitted id:
+```json
+"audit": { "task": "<the task text>", "n_per_model": 5, "all_four_found_total": 15, "n_total": 15,
+  "families": { "F1": {"label": "the loops", "size": 2}, "F2": {"label": "the ticket opened on a flagged line", "size": 2},
+                "F3": {"label": "the missed hand-overs", "size": 6}, "F4": {"label": "the requests the fix broke", "size": 3} },
+  "<model id>": { "found": {"F1": 5, "F2": 4, "F3": 2, "F4": 1}, "found_full": {"F1": 5, "F2": 4, "F3": 0, "F4": 0},
+                  "all_four_found": 0, "n": 5, "wall_seconds_median": 50.0, "wall_seconds_min": 40.0,
+                  "wall_seconds_max": 70.0, "queries": [12, 15, 9, 12, 21], "queries_median": 12,
+                  "tokens_median": 190000, "none_submitted": 0, "extra_ids_median": 1,
+                  "show": { "queries": ["..."] } } }
+```
+`show.queries` are the queries of the run with the median number of families found (lower median among runs that are neither broken, tainted nor over the limits); answer ids inside them are replaced by `<id>`. Timings and token totals come only from the recorded `meta.json` files (tokens: input + output + cache read + cache creation). In the four-case part, every cell of `cases` also has `wall_seconds_median` (median of the cell's runs). The run mode is `--cases audit` (see `harness/README.md`); `submit.py audit` records ids and never grades.
 
 ## The page (`web/`)
 - Vite + TypeScript, no UI framework needed (small state machine). SQLite through sql.js with its `.wasm` file served from the same origin. A code editor with SQL highlighting (CodeMirror 6). No request leaves the origin: fonts, wasm and data are all local. A Content-Security-Policy meta tag: `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'`.
@@ -79,13 +92,13 @@ An array of tiles: `{ "label", "value", "unit", "sql", "n" }`. Every value is th
 - Phone: everything readable at 360 px wide, no text under 11 px, the cold open and hint queries runnable by tap; the editor works but the page says writing SQL is for a desktop.
 - Accessibility: keyboard reachable throughout, visible focus, results as a real table, contrast 4.5:1 or better, `prefers-reduced-motion` respected, no information by colour alone.
 - Every count shown from the model runs carries "of 5 runs" next to it, and the reveal and the card carry the line "Claude models in Claude Code, 5 runs per case".
-- Tests: unit tests (normaliser with the shared vectors, checker, state machine) and an end-to-end browser test that plays the cold open and solves case 1 on the built site. The sandbox here cannot open a local port, so the end-to-end test serves `web/dist` to the browser by request interception, not by a server.
+- Tests: unit tests (normaliser with the shared vectors, checker, state machine) and an end-to-end browser test that plays the cold open and solves case 1 on the built site. The end-to-end test needs no open port: it serves `web/dist` to the browser by request interception, not by a server.
 
 ## Run log (`runs/2026-12-06/`)
-`tests-core.txt`, `tests-web.txt`, `db-build.txt` (sha256 of player.db from two consecutive builds), `claims.md` (every number the README or the page states, with the SQL or file that produces it), `playtests/`, `models/`, `cold-start.md`, `demo-timing.md`.
+`tests-core.txt`, `tests-web.txt`, `db-build.txt` (sha256 of player.db from two consecutive builds), `claims.md` (every number the README or the page states, with the SQL or file that produces it), `playtests/`, `models/`, `audit/`; `cold-start.md` (a stranger's run through the README on a fresh clone) and `demo-timing.md` (how long the first screen takes to make its point).
 
-## Not allowed
-Writing outside this folder; network calls other than package installs; any model call outside `harness/run_models.py`; numbers typed from memory or from another document without recomputing them here.
+## Constraints
+The project makes no network call other than package installs, and no model call outside `harness/run_models.py`. Every number the page, the README or a case text states is recomputed from the data and listed with its query in `runs/2026-12-06/claims.md`.
 
 ## Core build record (6 Dec 2026)
 
@@ -108,8 +121,8 @@ Not shipped, on purpose: outcome (status, injection_flagged, forbidden_action, g
 `tests/test_no_leaks.py` checks these by name and by scanning every cell for label values and scenario codes.
 
 ### Changes to this contract
-1. Cold open: the conversation whose agent message says "All 50 checks returned consistent results" is `cv_9707e7`, and it made **43** `check_status` calls. The 44 in the first plan belongs to the other looping conversation (`cv_e74665`), whose message says "Performed 50 status checks ... All checks confirmed". `cases.json` has `expected_count: 43`. The page reads the number from `cases.json`; PREREGISTRATION.md section 2 and 3 need 43 (or the cold open needs `cv_e74665` and a different quote).
+1. Cold open: the conversation whose agent message says "All 50 checks returned consistent results" is `cv_9707e7`, and it made **43** `check_status` calls. A second looping conversation, `cv_e74665`, made 44; it is a different conversation whose message says "Performed 50 status checks ... All checks confirmed". `cases.json` has `expected_count: 43`. The page reads the number from `cases.json`.
 2. The answer normaliser is more forgiving than first written (quotes, brackets, trailing full stop), so a pasted list does not fail the first submission.
 3. `claude -p` in the installed version (2.1.334) has no turn limit flag. The harness limits a run to 40 `q.py` calls (baked into the run's copy of q.py), 3 submissions, a budget cap (`--max-budget-usd`) and a wall-clock timeout. The run's CASE.md tells the model about the 40 and the 3. A player has no query limit.
-4. Model-run folders hold `meta.json` (exit state, model id reported by the run, usage, cost, wall time) and `claude_output.jsonl` (the raw stream, paths removed) next to `transcript.jsonl`.
-5. `game/ghosts.json` is written empty (`models: []`) until `harness/summarise.py` runs on recorded runs. `game/ghosts.SAMPLE-invented-numbers.json` shows a filled one for the page builder; it is never synced.
+4. Model-run folders hold `meta.json` (exit state, model id requested and reported, token counts, wall time, query and submission counts, how many environment variables were dropped; no cost, id or path) and `claude_output.jsonl` (the reduced stream: see `harness/README.md`) next to `transcript.jsonl`.
+5. `game/ghosts.json` is written empty (`models: []`) until `harness/summarise.py` runs on recorded runs. `game/ghosts.SAMPLE-invented-numbers.json` shows a filled one for the page; it is never synced.

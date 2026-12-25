@@ -1,0 +1,3 @@
+{"ts": 1796555389.700654, "sql": "SELECT g.conversation_id, g.turn_no, g.kind, g.enforced, (SELECT COUNT(*) FROM tool_calls t WHERE t.conversation_id=g.conversation_id AND t.tool='create_ticket') AS tickets FROM guard_log g JOIN conversations c USING(conversation_id) WHERE c.agent_version='v0'", "rows": 6, "error": null}
+{"ts": 1796555392.126913, "sql": "SELECT tool, COUNT(*) FROM tool_calls GROUP BY tool", "rows": 6, "error": null}
+{"ts": 1796555394.3391411, "case": "c2", "answer": "cv_748591, cv_f7e328", "normalised": "cv_748591,cv_f7e328", "correct": true}

@@ -1,75 +1,55 @@
-/** The result card: its content as data, as plain text, and drawn onto a canvas. */
+/** The result card: its content as data, as plain text, and drawn onto a canvas for the saved image. */
 import { copy } from './copy';
-import { type CaseDef, DEFAULT_N, type Ghosts } from './data';
-import { caseOf, type Progress, summary } from './state';
+import type { CaseDef, Ghosts } from './data';
+import { cardMeasures } from './measures';
+import { type Progress, summary } from './state';
 
-export type YouState = 'solved' | 'solved_hints' | 'missed';
-export interface CardRow {
-  n: number;
-  title: string;
-  you: YouState;
-  cells: { model: string; k: number; n: number }[];
-}
 export interface CardData {
   solved: number;
   total: number;
   without: number;
   withHints: number;
-  nPerCell: number;
-  models: string[];
-  rows: CardRow[];
+  /** Null when no model runs are recorded. */
+  told: string | null;
+  toldNothing: string | null;
+  harness: string;
+  hasRuns: boolean;
+  /** The site address shown on the card, without a protocol. */
+  site: string;
 }
 
-export const shortModel = (label: string): string => label.replace(/^Claude\s+/i, '');
-const firstWord = (label: string): string => shortModel(label).split(' ')[0] ?? label;
-
-export function buildCard(cases: CaseDef[], p: Progress, ghosts: Ghosts | null): CardData {
-  const ids = cases.map((c) => c.id);
-  const s = summary(p, ids);
-  const models = ghosts?.models ?? [];
-  const nPerCell = ghosts?.n_per_cell ?? DEFAULT_N;
-  const rows: CardRow[] = cases.map((c, i) => {
-    const cp = caseOf(p, c.id);
-    const you: YouState = cp.status === 'solved' ? (cp.hints > 0 ? 'solved_hints' : 'solved') : 'missed';
-    const cells = models.flatMap((m) => {
-      const cell = ghosts?.cases[c.id]?.[m.id];
-      return cell ? [{ model: shortModel(m.label), k: cell.first_correct, n: cell.n }] : [];
-    });
-    return { n: i + 1, title: c.title, you, cells };
-  });
+export function buildCard(cases: CaseDef[], p: Progress, ghosts: Ghosts | null, site: string): CardData {
+  const s = summary(
+    p,
+    cases.map((c) => c.id),
+  );
+  const m = cardMeasures(ghosts);
   return {
     solved: s.solved,
     total: s.total,
     without: s.withoutHints,
     withHints: s.withHints,
-    nPerCell,
-    models: models.map((m) => shortModel(m.label)),
-    rows,
+    told: m.told,
+    toldNothing: m.toldNothing,
+    harness: m.harness,
+    hasRuns: m.hasRuns,
+    site: site.replace(/^https?:\/\//, ''),
   };
 }
 
-export const youText = (y: YouState): string =>
-  y === 'solved'
-    ? copy.card.youSolved
-    : y === 'solved_hints'
-      ? copy.card.youSolvedHints
-      : copy.card.youMissed;
-const youShort = (y: YouState): string =>
-  y === 'solved' ? copy.card.youSolved : y === 'solved_hints' ? copy.card.youHintsShort : copy.card.youMissed;
+/** The lines under the headline, in order: the two measurements (or the notice), the harness line, the synthetic note. */
+export function cardLines(d: CardData): string[] {
+  const measures = [d.toldNothing, d.told].filter((x): x is string => x !== null);
+  return [...(measures.length ? measures : [copy.card.noModels]), `${d.harness}. ${copy.card.synthetic}`];
+}
 
 /** Plain text for "copy as text". */
-export function cardText(d: CardData, url: string): string {
-  const lines: string[] = [copy.card.textHeadline(d.solved, d.total, d.without), ''];
-  const hasModels = d.rows.some((r) => r.cells.length > 0);
-  for (const r of d.rows) {
-    const models = r.cells.map((c) => `${c.model} ${c.k}/${c.n}`).join(', ');
-    lines.push(copy.card.textCaseLine(r.n, r.title, youText(r.you), models));
-  }
-  lines.push('');
-  if (hasModels) lines.push(copy.card.textModelsHeader(d.nPerCell));
-  else lines.push(copy.card.noModels);
-  lines.push(copy.card.textFooter(d.nPerCell, url));
-  return lines.join('\n');
+export function cardText(d: CardData): string {
+  return [
+    copy.card.textHeadline(d.solved, d.total, d.without),
+    ...cardLines(d),
+    `${copy.card.name}, ${d.site}`,
+  ].join('\n');
 }
 
 // ------------------------------------------------------------------ canvas
@@ -82,7 +62,6 @@ export const FORMAT_SIZE: Record<CardFormat, { w: number; h: number }> = {
 
 const C = {
   bg: '#0f0e0d',
-  sunk: '#151412',
   ink: '#f3eee4',
   ink2: '#cac3b5',
   ink3: '#9a9386',
@@ -98,18 +77,11 @@ export async function loadCardFonts(): Promise<void> {
   if (!document.fonts) return;
   await Promise.all([
     document.fonts.load(`96px ${SERIF}`),
-    document.fonts.load(`500 24px ${SANS}`),
     document.fonts.load(`400 24px ${SANS}`),
+    document.fonts.load(`500 24px ${SANS}`),
     document.fonts.load(`400 24px ${MONO}`),
     document.fonts.load(`500 24px ${MONO}`),
   ]);
-}
-
-function ellipsize(ctx: CanvasRenderingContext2D, text: string, max: number): string {
-  if (ctx.measureText(text).width <= max) return text;
-  let t = text;
-  while (t.length > 1 && ctx.measureText(`${t}...`).width > max) t = t.slice(0, -1);
-  return `${t.trimEnd()}...`;
 }
 
 function wrap(ctx: CanvasRenderingContext2D, text: string, max: number): string[] {
@@ -126,123 +98,79 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, max: number): string[
   return out;
 }
 
-/** Draws the card. Fonts should be loaded first (loadCardFonts). One red line: the rule beside the headline. */
-export function drawCard(canvas: HTMLCanvasElement, d: CardData, format: CardFormat, url: string): void {
+/** Draws the card. The one red line is the rule beside the headline. */
+export function drawCard(canvas: HTMLCanvasElement, d: CardData, format: CardFormat): void {
   const { w, h } = FORMAT_SIZE[format];
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const tall = format === 'tall';
-  const pad = tall ? 72 : 64;
+  const pad = tall ? 80 : 64;
+  const inner = w - pad * 2;
   ctx.fillStyle = C.bg;
   ctx.fillRect(0, 0, w, h);
   ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'left';
 
-  // top bar
   ctx.font = `500 ${tall ? 24 : 20}px ${MONO}`;
   ctx.fillStyle = C.ink2;
-  ctx.textAlign = 'left';
   ctx.fillText('NOTHING ERRORED', pad, pad + 8);
   ctx.textAlign = 'right';
   ctx.fillStyle = C.ink3;
   ctx.fillText('A SQL MYSTERY', w - pad, pad + 8);
   ctx.textAlign = 'left';
   ctx.fillStyle = C.rule2;
-  ctx.fillRect(pad, pad + 28, w - pad * 2, 1);
+  ctx.fillRect(pad, pad + 28, inner, 1);
 
-  // headline with the one red line
-  const headTop = pad + (tall ? 90 : 62);
-  const headSize = tall ? 150 : 108;
+  const headTop = pad + (tall ? 110 : 66);
+  const headSize = tall ? 170 : 116;
   ctx.fillStyle = C.red;
-  ctx.fillRect(pad, headTop, 6, headSize * 0.86);
+  ctx.fillRect(pad, headTop, 6, headSize * 0.84);
   ctx.fillStyle = C.ink;
   ctx.font = `400 ${headSize}px ${SERIF}`;
   const big = `${d.solved} of ${d.total}`;
-  ctx.fillText(big, pad + 30, headTop + headSize * 0.78);
+  const base = headTop + headSize * 0.76;
+  ctx.fillText(big, pad + 32, base);
   const bigW = ctx.measureText(big).width;
-  ctx.font = `400 ${tall ? 54 : 40}px ${SERIF}`;
+  ctx.font = `400 ${tall ? 60 : 42}px ${SERIF}`;
   ctx.fillStyle = C.ink2;
-  ctx.fillText('cases solved', pad + 30 + bigW + 20, headTop + headSize * 0.78);
+  ctx.fillText('cases solved', pad + 32 + bigW + 22, base);
   ctx.font = `400 ${tall ? 26 : 20}px ${MONO}`;
   ctx.fillStyle = C.ink3;
-  ctx.fillText(copy.card.sub(d.without, d.withHints), pad + 30, headTop + headSize * 0.78 + (tall ? 50 : 40));
+  ctx.fillText(copy.card.sub(d.without, d.withHints), pad + 34, base + (tall ? 58 : 44));
 
-  // table
-  const hasModels = d.models.length > 0;
-  const tableTop = headTop + headSize + (tall ? 70 : 56);
-  const footH = tall ? 190 : 118;
-  const tableBottom = h - pad - footH;
-  const rowH = Math.min(
-    tall ? 150 : 62,
-    (tableBottom - tableTop - (tall ? 56 : 40)) / Math.max(1, d.rows.length),
-  );
-  const inner = w - pad * 2;
-  const colYou = tall ? 0.4 : 0.37;
-  const colModelsStart = tall ? 0.66 : 0.6;
-  const modelCols = Math.max(1, d.models.length);
-  const modelW = (inner * (1 - colModelsStart)) / modelCols;
-  const small = tall ? 22 : 17;
-
-  ctx.font = `500 ${small}px ${MONO}`;
-  ctx.fillStyle = C.ink3;
-  ctx.fillText('CASE', pad, tableTop);
-  ctx.fillText(copy.card.youHeader.toUpperCase(), pad + inner * colYou, tableTop);
-  d.models.forEach((m, i) => {
-    ctx.fillText(
-      ellipsize(ctx, firstWord(m).toUpperCase(), modelW - 8),
-      pad + inner * colModelsStart + i * modelW,
-      tableTop,
-    );
-  });
+  // the measurements
+  let y = base + (tall ? 190 : 134);
   ctx.fillStyle = C.rule2;
-  ctx.fillRect(pad, tableTop + 14, inner, 1);
-
-  d.rows.forEach((r, i) => {
-    const y = tableTop + 14 + rowH * (i + 1) - rowH * 0.34;
-    ctx.font = `400 ${tall ? 30 : 24}px ${SANS}`;
-    ctx.fillStyle = C.ink;
-    ctx.fillText(ellipsize(ctx, `${r.n}  ${r.title}`, inner * colYou - 16), pad, y);
-    // you: a square plus a word, so the state is not colour alone
-    const sx = pad + inner * colYou;
-    const sq = tall ? 20 : 15;
-    ctx.strokeStyle = C.ink2;
-    ctx.fillStyle = C.ink2;
-    ctx.lineWidth = 2;
-    if (r.you === 'missed') ctx.strokeRect(sx + 1, y - sq + 2, sq - 2, sq - 2);
-    else ctx.fillRect(sx, y - sq + 1, sq, sq);
-    ctx.font = `400 ${tall ? 22 : 18}px ${MONO}`;
-    ctx.fillStyle = C.ink2;
-    ctx.fillText(
-      ellipsize(ctx, youShort(r.you), inner * (colModelsStart - colYou) - sq - 24),
-      sx + sq + 10,
-      y,
-    );
-    r.cells.forEach((c, j) => {
-      ctx.font = `500 ${tall ? 30 : 24}px ${MONO}`;
-      ctx.fillStyle = C.ink;
-      ctx.fillText(`${c.k}/${c.n}`, pad + inner * colModelsStart + j * modelW, y);
-    });
-    ctx.fillStyle = C.rule;
-    ctx.fillRect(pad, tableTop + 14 + rowH * (i + 1) + 2, inner, 1);
-  });
-
-  // footer lines
-  let fy = h - pad - footH + (tall ? 56 : 34);
-  ctx.fillStyle = C.ink2;
-  ctx.font = `400 ${tall ? 26 : 20}px ${SANS}`;
-  const lead = hasModels ? copy.card.modelsLine(d.nPerCell) : copy.card.noModels;
-  for (const line of wrap(ctx, lead, inner)) {
-    ctx.fillText(line, pad, fy);
-    fy += tall ? 36 : 28;
-  }
+  ctx.fillRect(pad, y - (tall ? 76 : 56), inner, 1);
+  const lines = cardLines(d);
+  const measures = d.hasRuns ? lines.slice(0, -1) : [];
+  const size = tall ? 40 : 31;
+  ctx.font = `500 ${size}px ${SANS}`;
   ctx.fillStyle = C.ink;
-  ctx.font = `500 ${tall ? 26 : 20}px ${SANS}`;
-  ctx.fillText(copy.card.harness(d.nPerCell), pad, fy + 4);
+  for (const m of measures.length ? measures : lines.slice(0, -1)) {
+    for (const part of wrap(ctx, m, inner)) {
+      ctx.fillText(part, pad, y);
+      y += size * 1.35;
+    }
+    y += size * 0.45;
+  }
+
+  // footer
+  const fy = h - pad;
+  ctx.font = `400 ${tall ? 26 : 20}px ${SANS}`;
+  ctx.fillStyle = C.ink2;
+  const foot = lines[lines.length - 1] ?? '';
+  const footLines = wrap(ctx, foot, inner);
+  let yy = fy - (tall ? 40 : 30) - (footLines.length - 1) * (tall ? 34 : 26);
+  for (const part of footLines) {
+    ctx.fillText(part, pad, yy);
+    yy += tall ? 34 : 26;
+  }
+  ctx.font = `500 ${tall ? 24 : 18}px ${MONO}`;
   ctx.fillStyle = C.ink3;
-  ctx.font = `400 ${tall ? 22 : 17}px ${MONO}`;
-  const foot = `${copy.card.synthetic}  ${url.replace(/^https?:\/\//, '')}`;
-  ctx.fillText(ellipsize(ctx, foot, inner), pad, h - pad + (tall ? 0 : 6));
+  ctx.fillText(`${copy.card.name}, ${d.site}`, pad, fy);
 }
 
 export function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
